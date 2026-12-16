@@ -834,12 +834,11 @@
             <th>Codigo</th>
             <th>Registro</th>
             <th>Trabajador</th>
-            <th>Depto / Jefe</th>
             <th>Motivo</th>
             <th>Periodo</th>
             <th>Constancia</th>
             <th>Estado</th>
-            <th>Resolucion</th>
+            <th>Area</th>
           </tr>
         </thead>
         <tbody id="tbodyConsolidado"></tbody>
@@ -1711,7 +1710,7 @@
       document.getElementById('jefeTabPend').className = 'btn btn-sm tab-pill ' + (tab === 'Pendiente' ? 'btn-primary' : 'btn-secondary');
       document.getElementById('jefeTabAprob').className = 'btn btn-sm tab-pill ' + (tab === 'Aprobado' ? 'btn-primary' : 'btn-secondary');
       document.getElementById('jefeTabDesap').className = 'btn btn-sm tab-pill ' + (tab === 'Desaprobado' ? 'btn-primary' : 'btn-secondary');
-      document.getElementById('thJefeAcciones').textContent = tab === 'Pendiente' ? 'Acciones' : 'Resolucion';
+      document.getElementById('thJefeAcciones').textContent = tab === 'Pendiente' ? 'Acciones' : 'Resolucion / Modificar';
       this.filtrarLocal();
     },
     actualizarContadores() {
@@ -1737,22 +1736,34 @@
         tbody.innerHTML = `<tr><td colspan="7">No hay solicitudes en ${esc(tab === 'Pendiente' ? 'Solicitudes pendientes' : (tab === 'Aprobado' ? 'Aprobados' : 'Desaprobados'))}.</td></tr>`;
         return;
       }
-      const puedeDefinirGoce = State.usuario && (State.usuario.rol === 'RRHH' || State.usuario.rol === 'ADMIN');
       tbody.innerHTML = lista.map(s => {
-        let botonesPendiente = '';
-        if (puedeDefinirGoce) {
-          botonesPendiente = `
-            <button class="btn btn-success btn-sm" onclick="JefaturaUI.abrirModal('${esc(s.idSolicitud)}','Aprobado','Con goce')">Aprobar con goce</button>
-            <button class="btn btn-warning btn-sm" onclick="JefaturaUI.abrirModal('${esc(s.idSolicitud)}','Aprobado','Sin goce')">Aprobar sin goce</button>
-            <button class="btn btn-danger btn-sm" onclick="JefaturaUI.abrirModal('${esc(s.idSolicitud)}','Desaprobado','')">Desaprobar</button>`;
+        const botonesPendiente = `
+          <button class="btn btn-success btn-sm" onclick="JefaturaUI.abrirModal('${esc(s.idSolicitud)}','Aprobado','Con goce')">Aprobar con goce</button>
+          <button class="btn btn-warning btn-sm" onclick="JefaturaUI.abrirModal('${esc(s.idSolicitud)}','Aprobado','Sin goce')">Aprobar sin goce</button>
+          <button class="btn btn-danger btn-sm" onclick="JefaturaUI.abrirModal('${esc(s.idSolicitud)}','Desaprobado','')">Desaprobar</button>`;
+
+        let estadoHtml = badgeEstado(s.estado, s.tipoGoce);
+        let colFinal = '';
+        if (tab === 'Pendiente') {
+          colFinal = `<div class="action-group">${botonesPendiente}</div>`;
+        } else if (tab === 'Aprobado') {
+          estadoHtml = `${badgeEstado(s.estado, '')}<br>
+            <select class="select-goce" style="margin-top:4px;" onchange="JefaturaUI.cambiarTipoGoce('${esc(s.idSolicitud)}', this.value)">
+              <option value="" ${!s.tipoGoce ? 'selected' : ''}>Sin definir</option>
+              <option value="Con goce" ${s.tipoGoce === 'Con goce' ? 'selected' : ''}>Con goce</option>
+              <option value="Sin goce" ${s.tipoGoce === 'Sin goce' ? 'selected' : ''}>Sin goce</option>
+            </select>`;
+          colFinal = `<div><strong>${esc(s.fechaResolucion || '-')}</strong><br><span class="help-text">${esc(s.observacionJefe || 'Sin observacion')}</span></div>
+            <div class="action-group" style="margin-top:6px;">
+              <button class="btn btn-danger btn-sm" onclick="JefaturaUI.abrirModal('${esc(s.idSolicitud)}','Desaprobado','')">Desaprobar</button>
+            </div>`;
         } else {
-          botonesPendiente = `
-            <button class="btn btn-success btn-sm" onclick="JefaturaUI.abrirModal('${esc(s.idSolicitud)}','Aprobado','')">Aprobar</button>
-            <button class="btn btn-danger btn-sm" onclick="JefaturaUI.abrirModal('${esc(s.idSolicitud)}','Desaprobado','')">Desaprobar</button>`;
+          colFinal = `<div><strong>${esc(s.fechaResolucion || '-')}</strong><br><span class="help-text">${esc(s.observacionJefe || 'Sin observacion')}</span></div>
+            <div class="action-group" style="margin-top:6px;">
+              <button class="btn btn-success btn-sm" onclick="JefaturaUI.abrirModal('${esc(s.idSolicitud)}','Aprobado','Con goce')">Aprobar con goce</button>
+              <button class="btn btn-warning btn-sm" onclick="JefaturaUI.abrirModal('${esc(s.idSolicitud)}','Aprobado','Sin goce')">Aprobar sin goce</button>
+            </div>`;
         }
-        const colFinal = tab === 'Pendiente'
-          ? `<div class="action-group">${botonesPendiente}</div>`
-          : `<div><strong>${esc(s.fechaResolucion || '-')}</strong><br><span class="help-text">${esc(s.observacionJefe || 'Sin observacion')}</span></div>`;
 
         return `
         <tr>
@@ -1761,10 +1772,32 @@
           <td data-label="Motivo"><strong>${esc(s.motivo)}</strong><br><span class="help-text">${esc(s.detalleMotivo)}</span></td>
           <td data-label="Periodo">${esc(s.fechaInicio)} ${esc(s.horaInicio)}<br>a ${esc(s.fechaFin)} ${esc(s.horaFin)}</td>
           <td data-label="Constancia">${s.urlConstancia ? `<a href="${esc(s.urlConstancia)}" target="_blank">Ver archivo</a>` : '-'}</td>
-          <td data-label="Estado">${badgeEstado(s.estado, s.tipoGoce)}</td>
-          <td data-label="${tab === 'Pendiente' ? 'Acciones' : 'Resolucion'}">${colFinal}</td>
+          <td data-label="Estado">${estadoHtml}</td>
+          <td data-label="${tab === 'Pendiente' ? 'Acciones' : 'Resolucion / Modificar'}">${colFinal}</td>
         </tr>`;
       }).join('');
+    },
+    async cambiarTipoGoce(idSolicitud, tipoGoce) {
+      setLoader(true, 'Actualizando tipo de goce...');
+      try {
+        const actualizada = await Api.call('apiActualizarTipoGoce', State.token, idSolicitud, tipoGoce);
+        const idxJ = State.solicitudesJefe.findIndex(x => x.idSolicitud === idSolicitud);
+        if (idxJ !== -1 && actualizada) {
+          State.solicitudesJefe[idxJ] = Object.assign({}, State.solicitudesJefe[idxJ], actualizada);
+        }
+        const idxC = State.consolidado.findIndex(x => x.idSolicitud === idSolicitud);
+        if (idxC !== -1 && actualizada) {
+          State.consolidado[idxC] = Object.assign({}, State.consolidado[idxC], actualizada);
+        }
+        State.cargado.consolidado = 0;
+        this.filtrarLocal();
+        Toast.show('Tipo de goce actualizado: ' + (tipoGoce || 'Sin definir'), 'ok');
+      } catch (err) {
+        Toast.show(err.message, 'err');
+        this.filtrarLocal();
+      } finally {
+        setLoader(false);
+      }
     },
     abrirModal(idSolicitud, decision, tipoGoce) {
       const sol = State.solicitudesJefe.find(s => s.idSolicitud === idSolicitud);
@@ -1786,7 +1819,7 @@
       }
       document.getElementById('modalResolverTitulo').textContent = titulo;
       document.getElementById('modalResolverResumen').textContent = `${sol.idSolicitud} · ${sol.nombreCompleto} (${sol.motivo})`;
-      document.getElementById('resolverObs').value = '';
+      document.getElementById('resolverObs').value = sol.observacionJefe || '';
       const btn = document.getElementById('btnConfirmarResolucion');
       btn.className = 'btn ' + btnClass;
       btn.textContent = btnText;
@@ -1915,33 +1948,20 @@
 
       const tbody = document.getElementById('tbodyConsolidado');
       if (!lista.length) {
-        tbody.innerHTML = '<tr><td colspan="9">Sin registros para mostrar.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8">Sin registros para mostrar.</td></tr>';
         return;
       }
-      const puedeDefinirGoce = State.usuario && (State.usuario.rol === 'RRHH' || State.usuario.rol === 'ADMIN');
-      tbody.innerHTML = lista.map(s => {
-        let estadoHtml = badgeEstado(s.estado, s.tipoGoce);
-        if (puedeDefinirGoce && s.estado === 'Aprobado') {
-          estadoHtml = `${badgeEstado(s.estado, '')}<br>
-            <select class="select-goce" style="margin-top:4px;" onchange="RrhhUI.cambiarTipoGoce('${esc(s.idSolicitud)}', this.value)">
-              <option value="" ${!s.tipoGoce ? 'selected' : ''}>Sin definir</option>
-              <option value="Con goce" ${s.tipoGoce === 'Con goce' ? 'selected' : ''}>Con goce</option>
-              <option value="Sin goce" ${s.tipoGoce === 'Sin goce' ? 'selected' : ''}>Sin goce</option>
-            </select>`;
-        }
-        return `
+      tbody.innerHTML = lista.map(s => `
         <tr>
           <td data-label="Codigo"><strong>${esc(s.idSolicitud)}</strong></td>
           <td data-label="Registro">${esc(s.fechaRegistro)}</td>
           <td data-label="Trabajador"><strong>${esc(s.nombreCompleto)}</strong><br><span class="help-text">DNI: ${esc(s.dni)}</span></td>
-          <td data-label="Area / Jefe">${esc(s.departamento)}<br><span class="help-text">Jefe: ${esc(s.jefatura)}</span></td>
           <td data-label="Motivo"><strong>${esc(s.motivo)}</strong><br><span class="help-text">${esc(s.detalleMotivo)}</span></td>
           <td data-label="Periodo">${esc(s.fechaInicio)} ${esc(s.horaInicio)}<br>a ${esc(s.fechaFin)} ${esc(s.horaFin)}</td>
           <td data-label="Constancia">${s.urlConstancia ? `<a href="${esc(s.urlConstancia)}" target="_blank">Ver</a>` : '-'}</td>
-          <td data-label="Estado">${estadoHtml}</td>
-          <td data-label="Resolucion">${esc(s.resueltoPor || '-')}<br><span class="help-text">${esc(s.fechaResolucion)}</span></td>
-        </tr>`;
-      }).join('');
+          <td data-label="Estado">${badgeEstado(s.estado, s.tipoGoce)}</td>
+          <td data-label="Area"><strong>${esc(s.departamento || '-')}</strong><br><span class="help-text">Jefatura: ${esc(s.jefatura || '-')}</span></td>
+        </tr>`).join('');
     },
     async cambiarTipoGoce(idSolicitud, tipoGoce) {
       setLoader(true, 'Actualizando tipo de goce...');
