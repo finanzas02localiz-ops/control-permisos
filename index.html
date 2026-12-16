@@ -249,31 +249,171 @@
   /* Cuadraditos de acceso Jefaturas */
   .profile-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
-    gap: 8px;
-    margin-top: 4px;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 10px;
+    margin-top: 6px;
   }
   .profile-tile {
-    background: #F8FAFC;
-    border: 2px solid #CBD5E1;
-    border-radius: 8px;
-    padding: 10px 8px;
+    --tile-bg: #F0F6FF;
+    --tile-bg-hover: #DBEAFE;
+    --tile-border: #BFDBFE;
+    --tile-accent: #2563EB;
+    --tile-name: #1E3A8A;
+    --tile-role-bg: #DBEAFE;
+    --tile-role-text: #1D4ED8;
+    --tile-sel-bg: linear-gradient(135deg, #2563EB 0%, #1E3A8A 100%);
+    --tile-sel-border: #1E40AF;
+    --tile-shadow-hover: rgba(37, 99, 235, 0.22);
+    --tile-shadow-sel: rgba(30, 64, 175, 0.36);
+
+    position: relative;
+    background: var(--tile-bg);
+    border: 2px solid var(--tile-border);
+    border-top: 4px solid var(--tile-accent);
+    border-radius: 12px;
+    padding: 12px 10px;
     text-align: center;
     cursor: pointer;
-    transition: all 0.15s ease;
     display: flex;
     flex-direction: column;
+    align-items: center;
     justify-content: center;
-    min-height: 58px;
+    gap: 5px;
+    min-height: 70px;
+    box-shadow: 0 2px 5px rgba(15, 23, 42, 0.05);
+    transition: background 180ms ease-out, border-color 180ms ease-out, box-shadow 180ms ease-out, transform 150ms ease-out, scale 120ms ease-out;
   }
-  .profile-tile:hover { border-color: var(--accent); background: #F0FDFA; }
+  .profile-tile[data-role="RRHH"] {
+    --tile-bg: #F0FDFA;
+    --tile-bg-hover: #CCFBF1;
+    --tile-border: #99F6E4;
+    --tile-accent: #0D9488;
+    --tile-name: #115E59;
+    --tile-role-bg: #CCFBF1;
+    --tile-role-text: #0F766E;
+    --tile-sel-bg: linear-gradient(135deg, #0D9488 0%, #0F766E 100%);
+    --tile-sel-border: #115E59;
+    --tile-shadow-hover: rgba(13, 148, 136, 0.24);
+    --tile-shadow-sel: rgba(15, 118, 110, 0.38);
+  }
+  .profile-tile[data-role="ADMIN"] {
+    --tile-bg: #F5F3FF;
+    --tile-bg-hover: #EDE9FE;
+    --tile-border: #DDD6FE;
+    --tile-accent: #7C3AED;
+    --tile-name: #4C1D95;
+    --tile-role-bg: #EDE9FE;
+    --tile-role-text: #6D28D9;
+    --tile-sel-bg: linear-gradient(135deg, #7C3AED 0%, #5B21B6 100%);
+    --tile-sel-border: #4C1D95;
+    --tile-shadow-hover: rgba(124, 58, 237, 0.24);
+    --tile-shadow-sel: rgba(91, 33, 182, 0.38);
+  }
+  .profile-tile[data-role="RECEPCION"] {
+    --tile-bg: #FFFBEB;
+    --tile-bg-hover: #FEF3C7;
+    --tile-border: #FDE68A;
+    --tile-accent: #D97706;
+    --tile-name: #78350F;
+    --tile-role-bg: #FEF3C7;
+    --tile-role-text: #B45309;
+    --tile-sel-bg: linear-gradient(135deg, #D97706 0%, #B45309 100%);
+    --tile-sel-border: #92400E;
+    --tile-shadow-hover: rgba(217, 119, 6, 0.24);
+    --tile-shadow-sel: rgba(180, 83, 9, 0.38);
+  }
+  .profile-tile:hover {
+    background: var(--tile-bg-hover);
+    border-color: var(--tile-accent);
+    transform: translateY(-2px);
+    box-shadow: 0 7px 16px var(--tile-shadow-hover);
+  }
+  .profile-tile:active {
+    scale: 0.97;
+    transform: translateY(0);
+  }
+  .profile-tile:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 3px;
+  }
   .profile-tile.selected {
-    border-color: var(--accent);
-    background: #CCFBF1;
-    box-shadow: 0 0 0 3px rgba(13,148,136,0.2);
+    background: var(--tile-sel-bg);
+    border-color: var(--tile-sel-border);
+    border-top-color: var(--tile-sel-border);
+    box-shadow: 0 8px 20px var(--tile-shadow-sel), 0 0 0 3px var(--tile-bg-hover);
+    transform: translateY(-2px);
   }
-  .profile-tile-name { font-size: 13px; font-weight: 700; color: var(--primary); line-height: 1.2; }
-  .profile-tile-role { font-size: 10px; color: var(--muted); text-transform: uppercase; margin-top: 3px; }
+  .profile-tile.selected:hover {
+    background: var(--tile-sel-bg);
+    border-color: var(--tile-sel-border);
+    filter: brightness(1.06);
+  }
+  .profile-tile-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--tile-name);
+    line-height: 1.25;
+    transition: color 150ms ease-out;
+  }
+  .profile-tile-role {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--tile-role-bg);
+    color: var(--tile-role-text);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    transition: background 150ms ease-out, color 150ms ease-out;
+  }
+  .profile-tile-check {
+    position: absolute;
+    top: 6px;
+    right: 7px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.25);
+    color: #FFFFFF;
+    font-size: 11px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    scale: 0.6;
+    transition: opacity 150ms ease-out, scale 150ms ease-out;
+  }
+  .profile-tile.selected .profile-tile-name {
+    color: #FFFFFF;
+  }
+  .profile-tile.selected .profile-tile-role {
+    background: rgba(255, 255, 255, 0.22);
+    color: #FFFFFF;
+  }
+  .profile-tile.selected .profile-tile-check {
+    opacity: 1;
+    scale: 1;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .profile-tile,
+    .profile-tile-check {
+      transition: none;
+    }
+    .profile-tile:hover,
+    .profile-tile.selected,
+    .profile-tile:active {
+      transform: none;
+      scale: 1;
+    }
+  }
+  @media (forced-colors: active) {
+    .profile-tile.selected {
+      outline: 3px solid Highlight;
+      outline-offset: 1px;
+    }
+  }
 
   /* Modals */
   .modal {
@@ -1219,13 +1359,20 @@
       const grid = document.getElementById('gridPerfilesLogin');
       if (!grid) return;
       const selActual = document.getElementById('loginPerfilId').value;
-      grid.innerHTML = State.perfilesAcceso.map(p => `
-        <button type="button" class="profile-tile ${selActual === p.idUsuario ? 'selected' : ''}"
+      grid.innerHTML = State.perfilesAcceso.map(p => {
+        const isSel = selActual === p.idUsuario;
+        const rolUpper = String(p.rol || '').toUpperCase();
+        return `
+        <button type="button" class="profile-tile ${isSel ? 'selected' : ''}"
+          data-role="${esc(rolUpper)}"
+          aria-pressed="${isSel ? 'true' : 'false'}"
           onclick="AuthUI.seleccionarPerfil('${esc(p.idUsuario)}')">
+          <span class="profile-tile-check" aria-hidden="true">&#10003;</span>
           <span class="profile-tile-name">${esc(p.nombreMostrar)}</span>
           <span class="profile-tile-role">${esc(p.rol)}</span>
         </button>
-      `).join('');
+      `;
+      }).join('');
     },
     seleccionarPerfil(idUsuario) {
       document.getElementById('loginPerfilId').value = idUsuario;
