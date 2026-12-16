@@ -858,42 +858,20 @@
     <!-- Subtab Correos de Notificacion -->
     <div id="subtab-notif" class="hidden">
       <div class="alert-info">
-        <strong>1. Correos de Jefaturas:</strong> Buzon donde llega cada nueva solicitud segun el jefe asignado al trabajador. Puedes editarlos aqui o en Usuarios y Roles.
+        <strong>Correos de Notificacion:</strong> Cada solicitud nueva se envia a la Jefatura asignada y al Administrador; cada resolucion (Aprobado/Desaprobado) se envia a RRHH, Recepcion y Administrador. Edita cualquier correo directamente aqui (la cuenta Admin esta protegida).
       </div>
-      <div class="table-wrap" style="margin-bottom:20px;">
+      <div class="table-wrap">
         <table>
           <thead>
             <tr>
-              <th>Jefatura</th>
-              <th>Clave(s)</th>
+              <th>Nombre</th>
+              <th>Rol / Clave(s)</th>
               <th>Correo(s)</th>
               <th>Estado</th>
               <th>Acciones</th>
             </tr>
           </thead>
           <tbody id="tbodyCorreosJefes"></tbody>
-        </table>
-      </div>
-
-      <div class="alert-info">
-        <strong>2. Copias automaticas (RRHH, Recepcion, Admin):</strong> Correos adicionales que reciben aviso en cada evento. Las reglas del Administrador solo pueden ser editadas por el Administrador.
-      </div>
-      <div style="display:flex;justify-content:flex-end;margin-bottom:10px;">
-        <button class="btn btn-primary btn-sm" onclick="RrhhUI.abrirModalNotif()">+ Nueva Regla de Correo</button>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Evento</th>
-              <th>Destino</th>
-              <th>Correo(s)</th>
-              <th>Activo</th>
-              <th>Descripcion</th>
-              <th>Acciones</th>
-            </tr>
-          </thead>
-          <tbody id="tbodyNotif"></tbody>
         </table>
       </div>
     </div>
@@ -1000,50 +978,6 @@
     </div>
   </div>
 
-  <!-- Modal Regla de Notificacion -->
-  <div id="modalNotif" class="modal hidden">
-    <div class="modal-card modal-sm">
-      <div class="modal-header">
-        <h3 id="modalNotifTitulo">Regla de Notificacion</h3>
-        <button class="modal-close" onclick="RrhhUI.cerrarModalNotif()">&times;</button>
-      </div>
-      <form onsubmit="RrhhUI.guardarNotif(event)">
-        <input type="hidden" id="notifRowIndex">
-        <div class="form-group">
-          <label for="notifEvento">Evento *</label>
-          <select id="notifEvento" required>
-            <option value="NUEVA_SOLICITUD">NUEVA_SOLICITUD</option>
-            <option value="RESOLUCION">RESOLUCION</option>
-            <option value="ALERTA_DNI">ALERTA_DNI</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label for="notifDestino">Destino / Rol *</label>
-          <input type="text" id="notifDestino" required placeholder="Ej. RRHH_JEFE, RECEPCION, ADMIN">
-        </div>
-        <div class="form-group">
-          <label for="notifCorreo">Correo(s) (separar con coma si hay varios)</label>
-          <input type="text" id="notifCorreo" placeholder="correo@tecnisan.com.pe">
-        </div>
-        <div class="form-group">
-          <label for="notifActivo">Activo</label>
-          <select id="notifActivo">
-            <option value="SI">SI</option>
-            <option value="NO">NO</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label for="notifDesc">Descripcion</label>
-          <input type="text" id="notifDesc">
-        </div>
-        <div class="modal-actions">
-          <button type="button" class="btn btn-secondary" onclick="RrhhUI.cerrarModalNotif()">Cancelar</button>
-          <button type="submit" class="btn btn-primary">Guardar</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
   <!-- Modal Editar Correo de Jefatura -->
   <div id="modalCorreoJefe" class="modal hidden">
     <div class="modal-card modal-sm">
@@ -1143,7 +1077,6 @@
     listas: [],
     jefaturasDisponibles: [],
     usuarios: [],
-    notificaciones: [],
     resolucionPendiente: null,
     cargado: { jefatura: 0, consolidado: 0, trabajadores: 0, listas: 0 }
   };
@@ -1321,7 +1254,6 @@
         State.consolidado = [];
         State.trabajadores = [];
         State.usuarios = [];
-        State.notificaciones = [];
         localStorage.setItem('sgp_token', res.token);
         document.getElementById('loginPin').value = '';
         this.cerrarLogin();
@@ -1346,7 +1278,6 @@
       State.consolidado = [];
       State.trabajadores = [];
       State.usuarios = [];
-      State.notificaciones = [];
       localStorage.removeItem('sgp_token');
       this.actualizarInterfaz();
       AppUI.navegar('trabajador');
@@ -2059,7 +1990,6 @@
         State.listas = (res.listasInfo && res.listasInfo.items) || [];
         State.jefaturasDisponibles = (res.listasInfo && res.listasInfo.jefaturasDisponibles) || [];
         State.usuarios = res.usuarios || [];
-        State.notificaciones = res.notificaciones || [];
         State.cargado.listas = Date.now();
         this.renderListas();
         this.renderUsuarios();
@@ -2225,37 +2155,23 @@
 
     renderNotificaciones() {
       const esAdmin = State.usuario && State.usuario.rol === 'ADMIN';
-      const jefes = State.usuarios.filter(u => u.jefaturaClave || u.rol === 'JEFATURA');
       const tbodyJefes = document.getElementById('tbodyCorreosJefes');
-      if (tbodyJefes) {
-        tbodyJefes.innerHTML = jefes.map(j => `
-          <tr>
-            <td data-label="Jefatura"><strong>${esc(j.nombre)}</strong></td>
-            <td data-label="Clave(s)">${esc(j.jefaturaClave || '-')}</td>
-            <td data-label="Correo(s)">${esc(j.correo)}</td>
-            <td data-label="Estado">${badgeEstado(j.estado)}</td>
-            <td data-label="Acciones">
-              <button class="btn btn-secondary btn-sm" onclick="RrhhUI.abrirModalCorreoJefe('${esc(j.idUsuario)}')">Editar correo</button>
-            </td>
-          </tr>
-        `).join('');
-      }
-
-      const tbody = document.getElementById('tbodyNotif');
-      tbody.innerHTML = State.notificaciones.map(n => {
-        const esRuleAdmin = n.destino.toUpperCase().includes('ADMIN');
-        const accionHtml = (!esAdmin && esRuleAdmin)
+      if (!tbodyJefes) return;
+      tbodyJefes.innerHTML = State.usuarios.map(u => {
+        const esRowAdmin = u.rol === 'ADMIN' || u.idUsuario === 'USR-ADMIN';
+        const accionHtml = (!esAdmin && esRowAdmin)
           ? '<span class="help-text">Protegido (Admin)</span>'
-          : `<div class="action-group"><button class="btn btn-secondary btn-sm" onclick="RrhhUI.abrirModalNotif(${n.rowIndex})">Editar</button><button class="btn btn-danger btn-sm" onclick="RrhhUI.eliminarNotif(${n.rowIndex},'${esc(n.destino)}')">Eliminar</button></div>`;
+          : `<button class="btn btn-secondary btn-sm" onclick="RrhhUI.abrirModalCorreoJefe('${esc(u.idUsuario)}')">Editar correo</button>`;
+        const rolLabel = u.jefaturaClave ? `${u.rol} (${u.jefaturaClave})` : u.rol;
         return `
-        <tr>
-          <td data-label="Evento"><strong>${esc(n.evento)}</strong></td>
-          <td data-label="Destino">${esc(n.destino)}</td>
-          <td data-label="Correo(s)">${esc(n.correo || '(Automatico por Jefatura)')}</td>
-          <td data-label="Activo">${badgeEstado(n.activo === 'SI' ? 'ACTIVO' : 'INACTIVO')}</td>
-          <td data-label="Descripcion">${esc(n.descripcion || '-')}</td>
-          <td data-label="Acciones">${accionHtml}</td>
-        </tr>`;
+          <tr>
+            <td data-label="Nombre"><strong>${esc(u.nombre)}</strong></td>
+            <td data-label="Rol / Clave(s)">${esc(rolLabel)}</td>
+            <td data-label="Correo(s)">${esc(u.correo)}</td>
+            <td data-label="Estado">${badgeEstado(u.estado)}</td>
+            <td data-label="Acciones">${accionHtml}</td>
+          </tr>
+        `;
       }).join('');
     },
     abrirModalCorreoJefe(idUsuario) {
@@ -2273,48 +2189,12 @@
       e.preventDefault();
       const idUsuario = document.getElementById('correoJefeId').value;
       const correo = document.getElementById('correoJefeValor').value.trim();
-      setLoader(true, 'Actualizando correo de jefatura...');
+      setLoader(true, 'Actualizando correo...');
       try {
         await Api.call('apiActualizarCorreoJefatura', State.token, idUsuario, correo);
         this.cerrarModalCorreoJefe();
-        await this.cargarListasYUsuarios();
-        Toast.show('Correo de jefatura actualizado', 'ok');
-      } catch (err) {
-        Toast.show(err.message, 'err');
-      } finally {
-        setLoader(false);
-      }
-    },
-    abrirModalNotif(rowIndex = null) {
-      const n = rowIndex ? State.notificaciones.find(x => x.rowIndex === rowIndex) : null;
-      document.getElementById('modalNotifTitulo').textContent = n ? 'Editar Regla de Correo' : 'Nueva Regla de Correo';
-      document.getElementById('notifRowIndex').value = n ? n.rowIndex : '';
-      document.getElementById('notifEvento').value = n ? n.evento : 'NUEVA_SOLICITUD';
-      document.getElementById('notifDestino').value = n ? n.destino : '';
-      document.getElementById('notifCorreo').value = n ? n.correo : '';
-      document.getElementById('notifActivo').value = n ? n.activo : 'SI';
-      document.getElementById('notifDesc').value = n ? n.descripcion : '';
-      document.getElementById('modalNotif').classList.remove('hidden');
-    },
-    cerrarModalNotif() {
-      document.getElementById('modalNotif').classList.add('hidden');
-    },
-    async guardarNotif(e) {
-      e.preventDefault();
-      const payload = {
-        rowIndex: document.getElementById('notifRowIndex').value || null,
-        evento: document.getElementById('notifEvento').value,
-        destino: document.getElementById('notifDestino').value.trim(),
-        correo: document.getElementById('notifCorreo').value.trim(),
-        activo: document.getElementById('notifActivo').value,
-        descripcion: document.getElementById('notifDesc').value.trim()
-      };
-      setLoader(true, 'Guardando regla de correo...');
-      try {
-        await Api.call('apiGuardarNotificacionConfig', State.token, payload);
-        this.cerrarModalNotif();
-        await this.cargarListasYUsuarios();
-        Toast.show('Regla de notificacion guardada', 'ok');
+        await this.cargarListasYUsuarios(true);
+        Toast.show('Correo actualizado', 'ok');
       } catch (err) {
         Toast.show(err.message, 'err');
       } finally {
@@ -2326,21 +2206,8 @@
       setLoader(true, 'Eliminando usuario...');
       try {
         await Api.call('apiEliminarUsuarioRole', State.token, idUsuario);
-        await this.cargarListasYUsuarios();
+        await this.cargarListasYUsuarios(true);
         Toast.show('Usuario eliminado', 'ok');
-      } catch (err) {
-        Toast.show(err.message, 'err');
-      } finally {
-        setLoader(false);
-      }
-    },
-    async eliminarNotif(rowIndex, destino) {
-      if (!confirm(`¿Eliminar la regla de notificacion para ${destino}?`)) return;
-      setLoader(true, 'Eliminando regla...');
-      try {
-        await Api.call('apiEliminarNotificacionConfig', State.token, rowIndex);
-        await this.cargarListasYUsuarios();
-        Toast.show('Regla eliminada', 'ok');
       } catch (err) {
         Toast.show(err.message, 'err');
       } finally {
