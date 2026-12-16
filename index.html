@@ -237,46 +237,8 @@
   th, td { padding: 10px 8px; text-align: left; border-bottom: 1px solid #E2E8F0; vertical-align: top; }
   th { background: #F8FAFC; color: var(--primary); font-weight: 700; white-space: nowrap; }
   tr:hover td { background: #F8FAFC; }
-
-  /* Vista tipo Excel para Consolidado */
-  .excel-wrap {
-    max-height: 68vh;
-    overflow: auto;
-    border: 1px solid #CBD5E1;
-    border-radius: 6px;
-    background: #FFFFFF;
-  }
-  .excel-table {
-    border-collapse: separate;
-    border-spacing: 0;
-    font-size: 12.5px;
-    width: max-content;
-    min-width: 100%;
-  }
-  .excel-table th {
-    position: sticky;
-    top: 0;
-    z-index: 2;
-    background: var(--primary);
-    color: #FFFFFF;
-    font-weight: 600;
-    font-size: 12px;
-    padding: 8px 10px;
-    border-right: 1px solid rgba(255,255,255,0.2);
-    border-bottom: 2px solid #0F2340;
-    white-space: nowrap;
-  }
-  .excel-table td {
-    padding: 6px 10px;
-    border-right: 1px solid #E2E8F0;
-    border-bottom: 1px solid #CBD5E1;
-    vertical-align: middle;
-    background: #FFFFFF;
-  }
-  .excel-table tbody tr:nth-child(even) td { background: #F8FAFC; }
-  .excel-table tbody tr:hover td { background: #EFF6FF; }
-  .excel-table .col-nowrap { white-space: nowrap; }
-  .excel-table .col-wrap { min-width: 180px; max-width: 260px; white-space: normal; }
+  .col-nowrap { white-space: nowrap; }
+  .col-wrap { min-width: 180px; max-width: 260px; white-space: normal; }
   .select-goce {
     padding: 3px 6px;
     font-size: 12px;
@@ -539,10 +501,7 @@
     .modal-actions .btn { width: 100%; }
 
     /* Tablas convertidas a tarjetas apiladas en celular */
-    .excel-wrap { max-height: none; border: none; background: transparent; overflow: visible; }
-    .excel-table { width: 100%; min-width: 0; }
-    .excel-table td { border-right: none; white-space: normal; }
-    .excel-table .col-wrap { min-width: 0; max-width: none; }
+    .col-nowrap, .col-wrap { white-space: normal; min-width: 0; max-width: none; }
     .table-wrap table,
     .table-wrap thead,
     .table-wrap tbody,
@@ -868,8 +827,8 @@
       </div>
     </div>
 
-    <div class="table-wrap excel-wrap">
-      <table class="excel-table">
+    <div class="table-wrap">
+      <table>
         <thead>
           <tr>
             <th>Codigo</th>
