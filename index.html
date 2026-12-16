@@ -238,6 +238,53 @@
   th { background: #F8FAFC; color: var(--primary); font-weight: 700; white-space: nowrap; }
   tr:hover td { background: #F8FAFC; }
 
+  /* Vista tipo Excel para Consolidado */
+  .excel-wrap {
+    max-height: 68vh;
+    overflow: auto;
+    border: 1px solid #CBD5E1;
+    border-radius: 6px;
+    background: #FFFFFF;
+  }
+  .excel-table {
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 12.5px;
+    width: max-content;
+    min-width: 100%;
+  }
+  .excel-table th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--primary);
+    color: #FFFFFF;
+    font-weight: 600;
+    font-size: 12px;
+    padding: 8px 10px;
+    border-right: 1px solid rgba(255,255,255,0.2);
+    border-bottom: 2px solid #0F2340;
+    white-space: nowrap;
+  }
+  .excel-table td {
+    padding: 6px 10px;
+    border-right: 1px solid #E2E8F0;
+    border-bottom: 1px solid #CBD5E1;
+    vertical-align: middle;
+    background: #FFFFFF;
+  }
+  .excel-table tbody tr:nth-child(even) td { background: #F8FAFC; }
+  .excel-table tbody tr:hover td { background: #EFF6FF; }
+  .excel-table .col-nowrap { white-space: nowrap; }
+  .excel-table .col-wrap { min-width: 180px; max-width: 260px; white-space: normal; }
+  .select-goce {
+    padding: 3px 6px;
+    font-size: 12px;
+    border-radius: 5px;
+    border: 1px solid #CBD5E1;
+    background: #FFFFFF;
+  }
+
   /* Filters bar */
   .filters-bar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; align-items: flex-end; }
   .filters-bar .form-group { margin-bottom: 0; min-width: 150px; flex: 1; }
@@ -492,6 +539,10 @@
     .modal-actions .btn { width: 100%; }
 
     /* Tablas convertidas a tarjetas apiladas en celular */
+    .excel-wrap { max-height: none; border: none; background: transparent; overflow: visible; }
+    .excel-table { width: 100%; min-width: 0; }
+    .excel-table td { border-right: none; white-space: normal; }
+    .excel-table .col-wrap { min-width: 0; max-width: none; }
     .table-wrap table,
     .table-wrap thead,
     .table-wrap tbody,
@@ -817,19 +868,28 @@
       </div>
     </div>
 
-    <div class="table-wrap">
-      <table>
+    <div class="table-wrap excel-wrap">
+      <table class="excel-table">
         <thead>
           <tr>
             <th>Codigo</th>
-            <th>Registro</th>
+            <th>Fecha Registro</th>
+            <th>DNI</th>
             <th>Trabajador</th>
-            <th>Depto / Jefe</th>
+            <th>Departamento</th>
+            <th>Jefatura</th>
             <th>Motivo</th>
-            <th>Periodo</th>
+            <th>Detalle</th>
+            <th>Fecha Inicio</th>
+            <th>Hora Inicio</th>
+            <th>Fecha Fin</th>
+            <th>Hora Fin</th>
             <th>Constancia</th>
             <th>Estado</th>
-            <th>Resolucion</th>
+            <th>Tipo Goce</th>
+            <th>Resuelto Por</th>
+            <th>Fecha Resolucion</th>
+            <th>Observacion</th>
           </tr>
         </thead>
         <tbody id="tbodyConsolidado"></tbody>
@@ -1863,15 +1923,14 @@
 
       const tbody = document.getElementById('tbodyConsolidado');
       if (!lista.length) {
-        tbody.innerHTML = '<tr><td colspan="9">Sin registros para mostrar.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="18">Sin registros para mostrar.</td></tr>';
         return;
       }
       const puedeDefinirGoce = State.usuario && (State.usuario.rol === 'RRHH' || State.usuario.rol === 'ADMIN');
       tbody.innerHTML = lista.map(s => {
-        let estadoHtml = badgeEstado(s.estado, s.tipoGoce);
+        let goceHtml = s.tipoGoce ? `<span class="badge-goce">${esc(s.tipoGoce)}</span>` : '-';
         if (puedeDefinirGoce && s.estado === 'Aprobado') {
-          estadoHtml = `${badgeEstado(s.estado, '')}<br>
-            <select class="select-goce" style="margin-top:4px;padding:3px 6px;font-size:12px;border-radius:6px;border:1px solid #cbd5e1;" onchange="RrhhUI.cambiarTipoGoce('${esc(s.idSolicitud)}', this.value)">
+          goceHtml = `<select class="select-goce" onchange="RrhhUI.cambiarTipoGoce('${esc(s.idSolicitud)}', this.value)">
               <option value="" ${!s.tipoGoce ? 'selected' : ''}>Sin definir</option>
               <option value="Con goce" ${s.tipoGoce === 'Con goce' ? 'selected' : ''}>Con goce</option>
               <option value="Sin goce" ${s.tipoGoce === 'Sin goce' ? 'selected' : ''}>Sin goce</option>
@@ -1879,15 +1938,24 @@
         }
         return `
         <tr>
-          <td data-label="Codigo"><strong>${esc(s.idSolicitud)}</strong></td>
-          <td data-label="Registro">${esc(s.fechaRegistro)}</td>
-          <td data-label="Trabajador"><strong>${esc(s.nombreCompleto)}</strong><br><span class="help-text">DNI: ${esc(s.dni)}</span></td>
-          <td data-label="Area / Jefe">${esc(s.departamento)}<br><span class="help-text">Jefe: ${esc(s.jefatura)}</span></td>
-          <td data-label="Motivo"><strong>${esc(s.motivo)}</strong><br><span class="help-text">${esc(s.detalleMotivo)}</span></td>
-          <td data-label="Periodo">${esc(s.fechaInicio)} ${esc(s.horaInicio)}<br>a ${esc(s.fechaFin)} ${esc(s.horaFin)}</td>
-          <td data-label="Constancia">${s.urlConstancia ? `<a href="${esc(s.urlConstancia)}" target="_blank">Ver</a>` : '-'}</td>
-          <td data-label="Estado">${estadoHtml}</td>
-          <td data-label="Resolucion">${esc(s.resueltoPor || '-')}<br><span class="help-text">${esc(s.fechaResolucion)}</span></td>
+          <td data-label="Codigo" class="col-nowrap"><strong>${esc(s.idSolicitud)}</strong></td>
+          <td data-label="Fecha Registro" class="col-nowrap">${esc(s.fechaRegistro)}</td>
+          <td data-label="DNI" class="col-nowrap">${esc(s.dni)}</td>
+          <td data-label="Trabajador" class="col-nowrap"><strong>${esc(s.nombreCompleto)}</strong></td>
+          <td data-label="Departamento" class="col-nowrap">${esc(s.departamento)}</td>
+          <td data-label="Jefatura" class="col-nowrap">${esc(s.jefatura)}</td>
+          <td data-label="Motivo" class="col-nowrap">${esc(s.motivo)}</td>
+          <td data-label="Detalle" class="col-wrap">${esc(s.detalleMotivo || '-')}</td>
+          <td data-label="Fecha Inicio" class="col-nowrap">${esc(s.fechaInicio)}</td>
+          <td data-label="Hora Inicio" class="col-nowrap">${esc(s.horaInicio)}</td>
+          <td data-label="Fecha Fin" class="col-nowrap">${esc(s.fechaFin)}</td>
+          <td data-label="Hora Fin" class="col-nowrap">${esc(s.horaFin)}</td>
+          <td data-label="Constancia" class="col-nowrap">${s.urlConstancia ? `<a href="${esc(s.urlConstancia)}" target="_blank">Ver</a>` : '-'}</td>
+          <td data-label="Estado" class="col-nowrap">${badgeEstado(s.estado, '')}</td>
+          <td data-label="Tipo Goce" class="col-nowrap">${goceHtml}</td>
+          <td data-label="Resuelto Por" class="col-nowrap">${esc(s.resueltoPor || '-')}</td>
+          <td data-label="Fecha Resolucion" class="col-nowrap">${esc(s.fechaResolucion || '-')}</td>
+          <td data-label="Observacion" class="col-wrap">${esc(s.observacionJefe || '-')}</td>
         </tr>`;
       }).join('');
     },
