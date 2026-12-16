@@ -1440,11 +1440,15 @@
 
     async enviarSolicitud(e) {
       e.preventDefault();
+      if (this._enviando) return;
       if (document.getElementById('solDniValido').value !== '1') {
         Toast.show('Ingresa un DNI valido para cargar tu nombre y departamento.', 'err');
         document.getElementById('solDni').focus();
         return;
       }
+      this._enviando = true;
+      const btnSubmit = e.target.querySelector('button[type="submit"]');
+      if (btnSubmit) btnSubmit.disabled = true;
       const box = document.getElementById('resultadoEnvio');
       box.classList.add('hidden');
       setLoader(true, 'Registrando solicitud...');
@@ -1475,6 +1479,8 @@
       } catch (err) {
         Toast.show(err.message, 'err');
       } finally {
+        this._enviando = false;
+        if (btnSubmit) btnSubmit.disabled = false;
         setLoader(false);
       }
     },
