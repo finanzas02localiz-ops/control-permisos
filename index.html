@@ -646,7 +646,7 @@
     <div class="filters-bar">
       <div class="form-group">
         <label for="consEstado">Estado</label>
-        <select id="consEstado" onchange="RrhhUI.cargarConsolidado()">
+        <select id="consEstado" onchange="RrhhUI.filtrarConsolidadoLocal()">
           <option value="TODOS">Todos</option>
           <option value="Pendiente">Pendiente</option>
           <option value="Aprobado">Aprobado</option>
@@ -655,7 +655,7 @@
       </div>
       <div class="form-group">
         <label for="consDepto">Departamento</label>
-        <select id="consDepto" onchange="RrhhUI.cargarConsolidado()">
+        <select id="consDepto" onchange="RrhhUI.filtrarConsolidadoLocal()">
           <option value="TODOS">Todos</option>
         </select>
       </div>
@@ -1117,6 +1117,7 @@
   </div>
 
   <script>
+  const CACHE_TTL_MS = 30000;
   const State = {
     token: localStorage.getItem('sgp_token') || '',
     usuario: null,
@@ -1130,7 +1131,8 @@
     jefaturasDisponibles: [],
     usuarios: [],
     notificaciones: [],
-    resolucionPendiente: null
+    resolucionPendiente: null,
+    cargado: { jefatura: 0, consolidado: 0, trabajadores: 0, listas: 0 }
   };
 
   /* ==================== UTILIDADES Y API ==================== */
@@ -1194,19 +1196,15 @@
     async init() {
       setLoader(true, 'Cargando portal...');
       try {
-        const [, perfiles] = await Promise.all([
-          TrabajadorUI.cargarCatalogo(),
-          Api.call('apiListarPerfilesAcceso')
-        ]);
-        State.perfilesAcceso = perfiles || [];
+        const res = await Api.call('apiInicializarPortal', State.token);
+        TrabajadorUI.aplicarCatalogo(res.catalogo);
+        State.perfilesAcceso = res.perfiles || [];
         AuthUI.renderPerfiles();
-        if (State.token) {
-          try {
-            State.usuario = await Api.call('apiValidarSesion', State.token);
-          } catch (_) {
-            State.token = '';
-            localStorage.removeItem('sgp_token');
-          }
+        if (res.usuario) {
+          State.usuario = res.usuario;
+        } else if (State.token) {
+          State.token = '';
+          localStorage.removeItem('sgp_token');
         }
         AuthUI.actualizarInterfaz();
       } catch (err) {
@@ -1225,10 +1223,10 @@
         btn.classList.toggle('active', btn.dataset.view === vista);
       });
 
-      if (vista === 'jefatura') JefaturaUI.cargar();
-      if (vista === 'consolidado') RrhhUI.cargarConsolidado();
-      if (vista === 'trabajadores') RrhhUI.cargarTrabajadores();
-      if (vista === 'listas') RrhhUI.cargarListasYUsuarios();
+      if (vista === 'jefatura') JefaturaUI.cargar(false);
+      if (vista === 'consolidado') RrhhUI.cargarConsolidado(false);
+      if (vista === 'trabajadores') RrhhUI.cargarTrabajadores(false);
+      if (vista === 'listas') RrhhUI.cargarListasYUsuarios(false);
     }
   };
 
@@ -1279,6 +1277,12 @@
         const res = await Api.call('apiLoginPorPerfil', idUsuario, contrasena);
         State.token = res.token;
         State.usuario = res.usuario;
+        State.cargado = { jefatura: 0, consolidado: 0, trabajadores: 0, listas: 0 };
+        State.solicitudesJefe = [];
+        State.consolidado = [];
+        State.trabajadores = [];
+        State.usuarios = [];
+        State.notificaciones = [];
         localStorage.setItem('sgp_token', res.token);
         document.getElementById('loginPin').value = '';
         this.cerrarLogin();
@@ -1298,6 +1302,12 @@
       } catch (_) {}
       State.token = '';
       State.usuario = null;
+      State.cargado = { jefatura: 0, consolidado: 0, trabajadores: 0, listas: 0 };
+      State.solicitudesJefe = [];
+      State.consolidado = [];
+      State.trabajadores = [];
+      State.usuarios = [];
+      State.notificaciones = [];
       localStorage.removeItem('sgp_token');
       this.actualizarInterfaz();
       AppUI.navegar('trabajador');
@@ -1354,8 +1364,8 @@
   const TrabajadorUI = {
     dniTimer: null,
 
-    async cargarCatalogo() {
-      State.catalogo = await Api.call('apiObtenerCatalogoPublico');
+    aplicarCatalogo(catalogo) {
+      State.catalogo = catalogo || { departamentos: [], motivos: [], trabajadoresPorDepto: {} };
       const selConsDepto = document.getElementById('consDepto');
       if (selConsDepto) {
         selConsDepto.innerHTML = '<option value="TODOS">Todos</option>';
@@ -1369,6 +1379,11 @@
       State.catalogo.motivos.forEach(m => {
         selMotivo.innerHTML += `<option value="${esc(m.valor)}" data-adj="${m.requiereAdjunto ? 'SI' : 'NO'}">${esc(m.valor)}</option>`;
       });
+    },
+
+    async cargarCatalogo() {
+      const cat = await Api.call('apiObtenerCatalogoPublico');
+      this.aplicarCatalogo(cat);
     },
 
     alEscribirDni() {
@@ -1526,11 +1541,20 @@
 
   /* ==================== VISTA JEFATURA ==================== */
   const JefaturaUI = {
-    async cargar() {
+    async cargar(forzar = true) {
       if (!State.token) return;
-      setLoader(true, 'Cargando solicitudes...');
+      const tieneCache = State.cargado.jefatura > 0;
+      if (!forzar && tieneCache) {
+        this.actualizarContadores();
+        this.filtrarLocal();
+        if ((Date.now() - State.cargado.jefatura) <= CACHE_TTL_MS) return;
+      }
+      if (!tieneCache || forzar) {
+        setLoader(true, 'Cargando solicitudes...');
+      }
       try {
         State.solicitudesJefe = await Api.call('apiListarSolicitudes', State.token, { modo: 'MI_BANDEJA', estado: 'TODOS' });
+        State.cargado.jefatura = Date.now();
         this.actualizarContadores();
         this.filtrarLocal();
       } catch (err) {
@@ -1621,10 +1645,17 @@
       const obs = document.getElementById('resolverObs').value.trim();
       setLoader(true, 'Registrando resolucion...');
       try {
-        await Api.call('apiResolverSolicitud', State.token, idSolicitud, decision, obs, tipoGoce);
+        const actualizada = await Api.call('apiResolverSolicitud', State.token, idSolicitud, decision, obs, tipoGoce);
         this.cerrarModal();
+        const idx = State.solicitudesJefe.findIndex(s => s.idSolicitud === idSolicitud);
+        if (idx !== -1 && actualizada) {
+          State.solicitudesJefe[idx] = Object.assign({}, State.solicitudesJefe[idx], actualizada);
+        }
+        State.cargado.jefatura = Date.now();
+        State.cargado.consolidado = 0;
+        this.actualizarContadores();
+        this.filtrarLocal();
         Toast.show(decision === 'Aprobado' ? `Aprobado (${tipoGoce})` : 'Solicitud desaprobada', 'ok');
-        await this.cargar();
       } catch (err) {
         Toast.show(err.message, 'err');
       } finally {
@@ -1635,13 +1666,19 @@
 
   /* ==================== VISTA RRHH / ADMIN / CONSOLIDADO ==================== */
   const RrhhUI = {
-    async cargarConsolidado() {
+    async cargarConsolidado(forzar = true) {
       if (!State.token) return;
-      const estado = document.getElementById('consEstado').value;
-      const departamento = document.getElementById('consDepto').value;
-      setLoader(true, 'Cargando consolidado...');
+      const tieneCache = State.cargado.consolidado > 0;
+      if (!forzar && tieneCache) {
+        this.filtrarConsolidadoLocal();
+        if ((Date.now() - State.cargado.consolidado) <= CACHE_TTL_MS) return;
+      }
+      if (!tieneCache || forzar) {
+        setLoader(true, 'Cargando consolidado...');
+      }
       try {
-        State.consolidado = await Api.call('apiListarSolicitudes', State.token, { estado, departamento });
+        State.consolidado = await Api.call('apiListarSolicitudes', State.token, { estado: 'TODOS', departamento: 'TODOS' });
+        State.cargado.consolidado = Date.now();
         this.filtrarConsolidadoLocal();
       } catch (err) {
         Toast.show(err.message, 'err');
@@ -1650,10 +1687,15 @@
       }
     },
     filtrarConsolidadoLocal() {
+      const est = document.getElementById('consEstado').value;
+      const depto = document.getElementById('consDepto').value;
       const q = document.getElementById('consTexto').value.trim().toUpperCase();
-      const lista = State.consolidado.filter(s =>
-        !q || s.nombreCompleto.toUpperCase().includes(q) || s.dni.includes(q) || s.idSolicitud.toUpperCase().includes(q)
-      );
+      const lista = State.consolidado.filter(s => {
+        const okEst = est === 'TODOS' || (est === 'Desaprobado' ? (s.estado === 'Desaprobado' || s.estado === 'Denegado') : s.estado === est);
+        const okDepto = depto === 'TODOS' || s.departamento === depto;
+        const okQ = !q || s.nombreCompleto.toUpperCase().includes(q) || s.dni.includes(q) || s.idSolicitud.toUpperCase().includes(q);
+        return okEst && okDepto && okQ;
+      });
       document.getElementById('kpiTotal').textContent = lista.length;
       document.getElementById('kpiPend').textContent = lista.filter(x => x.estado === 'Pendiente').length;
       document.getElementById('kpiAprob').textContent = lista.filter(x => x.estado === 'Aprobado').length;
@@ -1700,16 +1742,22 @@
     },
 
     /* ---- Trabajadores ---- */
-    async cargarTrabajadores() {
-      setLoader(true, 'Cargando trabajadores...');
+    async cargarTrabajadores(forzar = true) {
+      const tieneCache = State.cargado.trabajadores > 0;
+      if (!forzar && tieneCache) {
+        this.poblarSelectsTrabajador();
+        this.filtrarTrabajadoresLocal();
+        if ((Date.now() - State.cargado.trabajadores) <= CACHE_TTL_MS) return;
+      }
+      if (!tieneCache || forzar) {
+        setLoader(true, 'Cargando trabajadores...');
+      }
       try {
-        const [trab, listasInfo] = await Promise.all([
-          Api.call('apiListarTrabajadores', State.token),
-          Api.call('apiListarListasConfig', State.token)
-        ]);
-        State.trabajadores = trab;
-        State.listas = listasInfo.items;
-        State.jefaturasDisponibles = listasInfo.jefaturasDisponibles;
+        const res = await Api.call('apiCargarPanelTrabajadores', State.token);
+        State.trabajadores = res.trabajadores || [];
+        State.listas = (res.listasInfo && res.listasInfo.items) || [];
+        State.jefaturasDisponibles = (res.listasInfo && res.listasInfo.jefaturasDisponibles) || [];
+        State.cargado.trabajadores = Date.now();
         this.poblarSelectsTrabajador();
         this.filtrarTrabajadoresLocal();
       } catch (err) {
@@ -1826,18 +1874,24 @@
       document.getElementById('tabBtnUsuarios').className = 'btn btn-sm ' + (cual === 'usuarios' ? 'btn-primary' : 'btn-secondary');
       document.getElementById('tabBtnNotif').className = 'btn btn-sm ' + (cual === 'notif' ? 'btn-primary' : 'btn-secondary');
     },
-    async cargarListasYUsuarios() {
-      setLoader(true, 'Cargando configuracion...');
+    async cargarListasYUsuarios(forzar = true) {
+      const tieneCache = State.cargado.listas > 0;
+      if (!forzar && tieneCache) {
+        this.renderListas();
+        this.renderUsuarios();
+        this.renderNotificaciones();
+        if ((Date.now() - State.cargado.listas) <= CACHE_TTL_MS) return;
+      }
+      if (!tieneCache || forzar) {
+        setLoader(true, 'Cargando configuracion...');
+      }
       try {
-        const [listasInfo, usuarios, notifs] = await Promise.all([
-          Api.call('apiListarListasConfig', State.token),
-          Api.call('apiListarUsuariosRoles', State.token),
-          Api.call('apiListarNotificacionesConfig', State.token)
-        ]);
-        State.listas = listasInfo.items;
-        State.jefaturasDisponibles = listasInfo.jefaturasDisponibles;
-        State.usuarios = usuarios;
-        State.notificaciones = notifs;
+        const res = await Api.call('apiCargarPanelConfiguracion', State.token);
+        State.listas = (res.listasInfo && res.listasInfo.items) || [];
+        State.jefaturasDisponibles = (res.listasInfo && res.listasInfo.jefaturasDisponibles) || [];
+        State.usuarios = res.usuarios || [];
+        State.notificaciones = res.notificaciones || [];
+        State.cargado.listas = Date.now();
         this.renderListas();
         this.renderUsuarios();
         this.renderNotificaciones();
