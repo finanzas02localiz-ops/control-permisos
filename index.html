@@ -904,7 +904,7 @@
     <div class="card-header">
       <div>
         <h2 class="card-title">Mantenimiento de Trabajadores</h2>
-        <p class="card-subtitle">Agrega, edita o inactiva trabajadores y asigna su departamento y jefatura inmediata.</p>
+        <p class="card-subtitle">Agrega, edita o da de baja trabajadores y asigna su departamento y jefatura inmediata.</p>
       </div>
       <div style="display:flex;gap:8px;">
         <button class="btn btn-secondary btn-sm" onclick="RrhhUI.cargarTrabajadores()">Actualizar</button>
@@ -2115,7 +2115,7 @@
               <button class="btn btn-secondary btn-sm" onclick="RrhhUI.abrirModalTrabajador('${esc(t.dni)}')">Editar</button>
               <button class="btn ${t.estado === 'ACTIVO' ? 'btn-warning' : 'btn-success'} btn-sm"
                 onclick="RrhhUI.toggleEstadoTrabajador('${esc(t.dni)}','${t.estado === 'ACTIVO' ? 'INACTIVO' : 'ACTIVO'}')">
-                ${t.estado === 'ACTIVO' ? 'Inactivar' : 'Activar'}
+                ${t.estado === 'ACTIVO' ? 'Dar de baja' : 'Activar'}
               </button>
               <button class="btn btn-danger btn-sm" onclick="RrhhUI.eliminarTrabajador('${esc(t.dni)}','${esc(t.nombreCompleto)}')">Eliminar</button>
             </div>
