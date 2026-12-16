@@ -555,7 +555,7 @@
 
       <nav class="nav-tabs" id="mainNav">
         <button class="nav-btn active" data-view="trabajador" onclick="AppUI.navegar('trabajador')">Solicitar Permiso</button>
-        <button class="nav-btn" data-view="consulta" onclick="AppUI.navegar('consulta')">Consultar Estado</button>
+        <button class="nav-btn auth-only hidden" data-roles="JEFATURA,RRHH,ADMIN,RECEPCION" data-view="consulta" onclick="AppUI.navegar('consulta')">Consultar Estado</button>
         <button class="nav-btn auth-only hidden" data-roles="JEFATURA,RRHH,ADMIN" data-view="jefatura" onclick="AppUI.navegar('jefatura')">Bandeja Jefatura</button>
         <button class="nav-btn auth-only hidden" data-roles="JEFATURA,RRHH,ADMIN,RECEPCION" data-view="consolidado" onclick="AppUI.navegar('consolidado')">Consolidado</button>
         <button class="nav-btn auth-only hidden" data-roles="RRHH,ADMIN" data-view="trabajadores" onclick="AppUI.navegar('trabajadores')">Trabajadores</button>
@@ -666,23 +666,16 @@
   </div>
 </section>
 
-<!-- Vista Publica: Consultar Estado por DNI -->
+<!-- Vista Privada (solo usuarios con sesion): Mis Solicitudes de Permiso -->
 <section id="view-consulta" class="view-section hidden">
   <div class="card">
     <div class="card-header">
       <div>
-        <h2 class="card-title">Consultar Estado de mis Permisos</h2>
-        <p class="card-subtitle">Ingresa tu DNI para verificar si tu permiso ya fue aprobado por tu jefatura.</p>
+        <h2 class="card-title">Estado de mis Permisos</h2>
+        <p class="card-subtitle" id="subtituloMisPermisos">Historial personal de tus propias solicitudes de permiso.</p>
       </div>
+      <button class="btn btn-secondary btn-sm" onclick="TrabajadorUI.cargarMisPermisos(true)">Actualizar</button>
     </div>
-
-    <form class="filters-bar" onsubmit="TrabajadorUI.consultarPorDni(event)">
-      <div class="form-group" style="max-width:260px;">
-        <label for="consultaDni">Numero de DNI / CE</label>
-        <input type="text" id="consultaDni" required maxlength="9" pattern="\d{8,9}" placeholder="Ej. 71844639">
-      </div>
-      <button type="submit" class="btn btn-primary">Buscar</button>
-    </form>
 
     <div class="table-wrap">
       <table>
@@ -698,7 +691,7 @@
           </tr>
         </thead>
         <tbody id="tbodyConsulta">
-          <tr><td colspan="7" class="help-text">Ingresa tu DNI y presiona Buscar.</td></tr>
+          <tr><td colspan="7" class="help-text">Cargando tus solicitudes...</td></tr>
         </tbody>
       </table>
     </div>
@@ -1336,6 +1329,9 @@
     },
 
     navegar(vista) {
+      if (vista !== 'trabajador' && !State.token) {
+        vista = 'trabajador';
+      }
       document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
       const target = document.getElementById('view-' + vista);
       if (target) target.classList.remove('hidden');
@@ -1344,6 +1340,7 @@
         btn.classList.toggle('active', btn.dataset.view === vista);
       });
 
+      if (vista === 'consulta') TrabajadorUI.cargarMisPermisos(false);
       if (vista === 'jefatura') JefaturaUI.cargar(false);
       if (vista === 'consolidado') RrhhUI.cargarConsolidado(false);
       if (vista === 'trabajadores') RrhhUI.cargarTrabajadores(false);
@@ -1415,6 +1412,8 @@
         if (tbCons) tbCons.innerHTML = '';
         const tbJefe = document.getElementById('tbodyJefatura');
         if (tbJefe) tbJefe.innerHTML = '';
+        const tbConsulta = document.getElementById('tbodyConsulta');
+        if (tbConsulta) tbConsulta.innerHTML = '';
         localStorage.setItem('sgp_token', res.token);
         document.getElementById('loginPin').value = '';
         this.cerrarLogin();
@@ -1444,6 +1443,8 @@
       if (tbCons) tbCons.innerHTML = '';
       const tbJefe = document.getElementById('tbodyJefatura');
       if (tbJefe) tbJefe.innerHTML = '';
+      const tbConsulta = document.getElementById('tbodyConsulta');
+      if (tbConsulta) tbConsulta.innerHTML = '';
       localStorage.removeItem('sgp_token');
       this.actualizarInterfaz();
       AppUI.navegar('trabajador');
@@ -1651,15 +1652,22 @@
       }
     },
 
-    async consultarPorDni(e) {
-      e.preventDefault();
-      const dni = document.getElementById('consultaDni').value.trim();
-      setLoader(true, 'Buscando solicitudes...');
+    async cargarMisPermisos(forzar = false) {
+      if (!State.token) return;
+      const tbody = document.getElementById('tbodyConsulta');
+      const sub = document.getElementById('subtituloMisPermisos');
+      setLoader(true, 'Cargando tus solicitudes...');
       try {
-        const lista = await Api.call('apiConsultarMisSolicitudes', dni);
-        const tbody = document.getElementById('tbodyConsulta');
+        const res = await Api.call('apiConsultarMisSolicitudes', State.token);
+        const trab = res && res.trabajador ? res.trabajador : null;
+        const lista = res && Array.isArray(res.solicitudes) ? res.solicitudes : [];
+        if (sub) {
+          sub.textContent = trab
+            ? `Mostrando exclusivamente tus solicitudes: ${trab.nombreCompleto} (DNI: ${trab.dni} · ${trab.departamento}).`
+            : 'Historial personal de tus propias solicitudes de permiso.';
+        }
         if (!lista.length) {
-          tbody.innerHTML = '<tr><td colspan="7">No se encontraron solicitudes registradas para ese DNI.</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="7" class="help-text">No tienes solicitudes de permiso registradas.</td></tr>';
           return;
         }
         tbody.innerHTML = lista.map(s => `
