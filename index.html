@@ -1,0 +1,2133 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Control de Permisos - TECNISAN</title>
+  <style>
+  :root {
+    --primary: #1B365D;
+    --primary-light: #2B4C7E;
+    --accent: #0D9488;
+    --accent-hover: #0F766E;
+    --bg: #F1F5F9;
+    --surface: #FFFFFF;
+    --border: #CBD5E1;
+    --text: #1E293B;
+    --muted: #64748B;
+    --success: #059669;
+    --warning: #D97706;
+    --danger: #DC2626;
+    --radius: 10px;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+  }
+
+  .hidden { display: none !important; }
+
+  /* Topbar */
+  .topbar {
+    background: var(--primary);
+    color: #fff;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+  }
+  .topbar-inner {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 10px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-badge {
+    width: 38px; height: 38px;
+    border-radius: 8px;
+    background: var(--accent);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 16px;
+  }
+  .brand-title { font-weight: 700; font-size: 16px; }
+  .brand-sub { font-size: 11px; opacity: 0.8; }
+
+  .nav-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+  .nav-btn {
+    background: transparent;
+    color: rgba(255,255,255,0.85);
+    border: 1px solid transparent;
+    padding: 7px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .nav-btn:hover { background: rgba(255,255,255,0.12); color: #fff; }
+  .nav-btn.active { background: var(--accent); color: #fff; }
+
+  .user-box { display: flex; align-items: center; gap: 8px; }
+  .user-chip {
+    display: flex; align-items: center; gap: 8px;
+    background: rgba(255,255,255,0.12);
+    padding: 4px 10px;
+    border-radius: 999px;
+  }
+  .user-info { display: flex; flex-direction: column; line-height: 1.15; }
+  .user-name { font-size: 12px; font-weight: 600; }
+  .user-role { font-size: 10px; opacity: 0.85; text-transform: uppercase; }
+  .btn-icon {
+    background: rgba(255,255,255,0.2);
+    color: #fff;
+    border: none;
+    border-radius: 4px;
+    padding: 4px 8px;
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .btn-logout { background: rgba(220,38,38,0.8); }
+
+  /* Container & Cards */
+  .container { max-width: 1240px; margin: 20px auto; padding: 0 16px 40px; }
+  .card {
+    background: var(--surface);
+    border: 1px solid #E2E8F0;
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 18px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  }
+  .card-header {
+    display: flex; flex-wrap: wrap;
+    justify-content: space-between; align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #E2E8F0;
+  }
+  .card-title { margin: 0; font-size: 18px; color: var(--primary); }
+  .card-subtitle { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+
+  /* Forms */
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; }
+  .form-group { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
+  .form-group label { font-size: 13px; font-weight: 600; color: var(--text); }
+  .form-group input, .form-group select, .form-group textarea {
+    padding: 9px 11px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 14px;
+    font-family: inherit;
+    background: #fff;
+  }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+    outline: 2px solid rgba(13,148,136,0.25);
+    border-color: var(--accent);
+  }
+  .form-group input:disabled, .form-group input[readonly] {
+    background: #F1F5F9;
+    color: #334155;
+    cursor: not-allowed;
+    border-color: #CBD5E1;
+  }
+  .help-text { font-size: 12px; color: var(--muted); }
+  .dni-ok { color: var(--success); font-weight: 600; }
+  .dni-err { color: var(--danger); font-weight: 600; }
+
+  .alert-info {
+    background: #EFF6FF;
+    border-left: 4px solid #2563EB;
+    padding: 10px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+    margin-bottom: 14px;
+  }
+  .alert-warn {
+    background: #FFFBEB;
+    border-left: 4px solid var(--warning);
+    padding: 10px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+    margin-bottom: 14px;
+  }
+
+  /* Buttons */
+  .btn {
+    border: none;
+    border-radius: 6px;
+    padding: 9px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: var(--accent-hover); }
+  .btn-secondary { background: #E2E8F0; color: var(--text); }
+  .btn-success { background: var(--success); color: #fff; }
+  .btn-warning { background: var(--warning); color: #fff; }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-outline-light {
+    background: transparent;
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.5);
+  }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+  /* KPIs & Badges */
+  .kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .kpi-card {
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    padding: 12px 14px;
+  }
+  .kpi-label { font-size: 12px; color: var(--muted); }
+  .kpi-val { font-size: 24px; font-weight: 700; color: var(--primary); }
+
+  .badge {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+  .badge-pendiente { background: #FEF3C7; color: #92400E; }
+  .badge-aprobado { background: #D1FAE5; color: #065F46; }
+  .badge-denegado { background: #FEE2E2; color: #991B1B; }
+  .badge-activo { background: #D1FAE5; color: #065F46; }
+  .badge-inactivo { background: #E2E8F0; color: #475569; }
+  .badge-goce {
+    display: inline-block;
+    margin-top: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 700;
+    background: #E0F2FE;
+    color: #0369A1;
+  }
+  .pill-count {
+    background: rgba(255,255,255,0.25);
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 11px;
+  }
+  .btn-secondary .pill-count {
+    background: #CBD5E1;
+    color: var(--text);
+  }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 10px 8px; text-align: left; border-bottom: 1px solid #E2E8F0; vertical-align: top; }
+  th { background: #F8FAFC; color: var(--primary); font-weight: 700; white-space: nowrap; }
+  tr:hover td { background: #F8FAFC; }
+
+  /* Filters bar */
+  .filters-bar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; align-items: flex-end; }
+  .filters-bar .form-group { margin-bottom: 0; min-width: 150px; flex: 1; }
+
+  /* Subtabs */
+  .subtabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; border-bottom: 1px solid #E2E8F0; padding-bottom: 10px; }
+  .action-group { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  /* Cuadraditos de acceso Jefaturas */
+  .profile-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+    gap: 8px;
+    margin-top: 4px;
+  }
+  .profile-tile {
+    background: #F8FAFC;
+    border: 2px solid #CBD5E1;
+    border-radius: 8px;
+    padding: 10px 8px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 58px;
+  }
+  .profile-tile:hover { border-color: var(--accent); background: #F0FDFA; }
+  .profile-tile.selected {
+    border-color: var(--accent);
+    background: #CCFBF1;
+    box-shadow: 0 0 0 3px rgba(13,148,136,0.2);
+  }
+  .profile-tile-name { font-size: 13px; font-weight: 700; color: var(--primary); line-height: 1.2; }
+  .profile-tile-role { font-size: 10px; color: var(--muted); text-transform: uppercase; margin-top: 3px; }
+
+  /* Modals */
+  .modal {
+    position: fixed; inset: 0;
+    background: rgba(15,23,42,0.55);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 60; padding: 16px;
+  }
+  .modal-card {
+    background: #fff;
+    border-radius: var(--radius);
+    width: 100%; max-width: 560px;
+    max-height: 90vh; overflow-y: auto;
+    padding: 20px;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+  }
+  .modal-sm { max-width: 400px; }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .modal-header h3 { margin: 0; color: var(--primary); }
+  .modal-close { background: none; border: none; font-size: 24px; cursor: pointer; color: var(--muted); }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+
+  /* Toast & Loader */
+  .toast-box { position: fixed; bottom: 20px; right: 20px; z-index: 80; display: flex; flex-direction: column; gap: 8px; }
+  .toast {
+    padding: 12px 16px; border-radius: 8px; color: #fff;
+    font-size: 13px; font-weight: 600;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.2);
+    max-width: 340px;
+  }
+  .toast-ok { background: var(--success); }
+  .toast-err { background: var(--danger); }
+  .toast-info { background: var(--primary); }
+
+  .loader-overlay {
+    position: fixed; inset: 0;
+    background: rgba(255,255,255,0.75);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 10px; z-index: 90; font-weight: 600; color: var(--primary);
+  }
+  .spinner {
+    width: 36px; height: 36px;
+    border: 4px solid #CBD5E1;
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ==================== DISENO AMIGABLE PARA CELULAR ==================== */
+  @media (max-width: 768px) {
+    .topbar-inner { padding: 10px 12px; gap: 8px; }
+    .brand-title { font-size: 15px; }
+    .nav-tabs {
+      width: 100%;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: 4px;
+      order: 3;
+    }
+    .nav-btn { white-space: nowrap; min-height: 40px; padding: 8px 12px; font-size: 13px; }
+    .user-box { margin-left: auto; }
+    .container { margin: 12px auto; padding: 0 10px 32px; }
+    .card { padding: 14px; }
+
+    /* Evita zoom automatico en iOS y mejora precision tactil */
+    .form-group input, .form-group select, .form-group textarea {
+      font-size: 16px;
+      min-height: 44px;
+      padding: 10px 12px;
+    }
+    .btn { min-height: 44px; padding: 10px 14px; font-size: 14px; }
+    .btn-sm { min-height: 38px; padding: 7px 11px; font-size: 13px; }
+    .modal-actions { flex-direction: column-reverse; }
+    .modal-actions .btn { width: 100%; }
+
+    /* Tablas convertidas a tarjetas apiladas en celular */
+    .table-wrap table,
+    .table-wrap thead,
+    .table-wrap tbody,
+    .table-wrap th,
+    .table-wrap td,
+    .table-wrap tr { display: block; width: 100%; }
+    .table-wrap thead { display: none; }
+    .table-wrap tr {
+      background: #FFFFFF;
+      border: 1px solid #CBD5E1;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .table-wrap td {
+      border-bottom: 1px solid #F1F5F9;
+      padding: 7px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      text-align: right;
+    }
+    .table-wrap td:last-child { border-bottom: none; padding-bottom: 2px; }
+    .table-wrap td::before {
+      content: attr(data-label);
+      font-weight: 700;
+      color: var(--primary);
+      text-align: left;
+      flex: 0 0 38%;
+      font-size: 12px;
+    }
+    .table-wrap td:not([data-label]) { display: block; text-align: left; }
+    .table-wrap td:not([data-label])::before { content: none; }
+    .action-group { justify-content: flex-end; width: 100%; }
+  }
+</style>
+
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-badge">TP</div>
+        <div>
+          <div class="brand-title">Control de Permisos</div>
+          <div class="brand-sub">TECNISAN · Sistema Digital</div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" id="mainNav">
+        <button class="nav-btn active" data-view="trabajador" onclick="AppUI.navegar('trabajador')">Solicitar Permiso</button>
+        <button class="nav-btn" data-view="consulta" onclick="AppUI.navegar('consulta')">Consultar Estado</button>
+        <button class="nav-btn auth-only hidden" data-roles="JEFATURA,RRHH,ADMIN" data-view="jefatura" onclick="AppUI.navegar('jefatura')">Bandeja Jefatura</button>
+        <button class="nav-btn auth-only hidden" data-roles="RRHH,ADMIN,RECEPCION" data-view="consolidado" onclick="AppUI.navegar('consolidado')">Consolidado</button>
+        <button class="nav-btn auth-only hidden" data-roles="RRHH,ADMIN" data-view="trabajadores" onclick="AppUI.navegar('trabajadores')">Trabajadores</button>
+        <button class="nav-btn auth-only hidden" data-roles="RRHH,ADMIN" data-view="listas" onclick="AppUI.navegar('listas')">Listas y Roles</button>
+      </nav>
+
+      <div class="user-box">
+        <button id="btnAbrirLogin" class="btn btn-outline-light" onclick="AuthUI.abrirLogin()">Acceso Jefatura / RRHH</button>
+        <div id="userChip" class="user-chip hidden">
+          <div class="user-info">
+            <span id="userNombre" class="user-name"></span>
+            <span id="userRol" class="user-role"></span>
+          </div>
+          <button class="btn-icon" title="Cambiar PIN" onclick="AuthUI.abrirCambioPin()">PIN</button>
+          <button class="btn-icon btn-logout" title="Cerrar sesion" onclick="AuthUI.logout()">Salir</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Vista Publica: Solicitar Permiso y Consultar Estado -->
+<section id="view-trabajador" class="view-section">
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Solicitud de Permiso</h2>
+        <p class="card-subtitle">Completa tus datos. El sistema validara tu DNI y notificara automaticamente a tu jefatura.</p>
+      </div>
+    </div>
+
+    <div class="alert-info">
+      <strong>Importante:</strong> Solo podras retirarte del centro de trabajo si tu solicitud figura como <strong>APROBADO</strong> en el sistema.
+    </div>
+
+    <form id="formSolicitud" onsubmit="TrabajadorUI.enviarSolicitud(event)">
+      <input type="hidden" id="solDniValido" value="0">
+      <div class="grid-3">
+        <div class="form-group">
+          <label for="solDni">1. DNI / CE (8 o 9 digitos) *</label>
+          <input type="text" id="solDni" required maxlength="9" pattern="\d{8,9}" inputmode="numeric"
+            placeholder="Ingresa tu DNI..." oninput="TrabajadorUI.alEscribirDni()">
+          <span id="estadoDniMsg" class="help-text"></span>
+        </div>
+
+        <div class="form-group">
+          <label for="solNombre">2. Nombre completo (automatico)</label>
+          <input type="text" id="solNombre" readonly disabled placeholder="Se completara automaticamente...">
+        </div>
+
+        <div class="form-group">
+          <label for="solDepto">3. Departamento / Area (automatico)</label>
+          <input type="text" id="solDepto" readonly disabled placeholder="Se completara automaticamente...">
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label for="solMotivo">4. Motivo del permiso *</label>
+          <select id="solMotivo" required onchange="TrabajadorUI.alCambiarMotivo()">
+            <option value="">Selecciona motivo...</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="solDetalle">5. Detalle del motivo *</label>
+          <input type="text" id="solDetalle" required maxlength="250" placeholder="Explica brevemente el motivo del permiso">
+        </div>
+      </div>
+
+      <div id="grupoConstancia" class="form-group hidden">
+        <label for="solArchivo">Constancia de Cita Medica (PDF, JPG o PNG - Max 10 MB) *</label>
+        <input type="file" id="solArchivo" accept=".pdf,.jpg,.jpeg,.png">
+        <span class="help-text">Obligatorio para Cita Medica. Verifica que el documento sea legible.</span>
+      </div>
+
+      <div class="grid-2">
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="solFechaInicio">Fecha de inicio *</label>
+            <input type="date" id="solFechaInicio" required>
+          </div>
+          <div class="form-group">
+            <label for="solHoraInicio">Hora de salida *</label>
+            <input type="time" id="solHoraInicio" required>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="solFechaFin">Fecha de retorno *</label>
+            <input type="date" id="solFechaFin" required>
+          </div>
+          <div class="form-group">
+            <label for="solHoraFin">Hora de retorno *</label>
+            <input type="time" id="solHoraFin" required>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:8px;">
+        <button type="reset" class="btn btn-secondary" onclick="TrabajadorUI.limpiarFormulario()">Limpiar</button>
+        <button type="submit" class="btn btn-primary">Enviar Solicitud</button>
+      </div>
+    </form>
+
+    <div id="resultadoEnvio" class="alert-info hidden" style="margin-top:16px;"></div>
+  </div>
+</section>
+
+<!-- Vista Publica: Consultar Estado por DNI -->
+<section id="view-consulta" class="view-section hidden">
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Consultar Estado de mis Permisos</h2>
+        <p class="card-subtitle">Ingresa tu DNI para verificar si tu permiso ya fue aprobado por tu jefatura.</p>
+      </div>
+    </div>
+
+    <form class="filters-bar" onsubmit="TrabajadorUI.consultarPorDni(event)">
+      <div class="form-group" style="max-width:260px;">
+        <label for="consultaDni">Numero de DNI / CE</label>
+        <input type="text" id="consultaDni" required maxlength="9" pattern="\d{8,9}" placeholder="Ej. 71844639">
+      </div>
+      <button type="submit" class="btn btn-primary">Buscar</button>
+    </form>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Codigo</th>
+            <th>Registro</th>
+            <th>Motivo</th>
+            <th>Periodo</th>
+            <th>Jefatura</th>
+            <th>Estado</th>
+            <th>Observacion</th>
+          </tr>
+        </thead>
+        <tbody id="tbodyConsulta">
+          <tr><td colspan="7" class="help-text">Ingresa tu DNI y presiona Buscar.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+    <!-- Vista Jefatura: Bandeja con 3 pestanas (Solicitudes pendientes, Aprobados, Desaprobados) -->
+<section id="view-jefatura" class="view-section hidden">
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Gestion de Permisos - Jefatura</h2>
+        <p class="card-subtitle" id="subtituloJefatura">Revisa las solicitudes pendientes, aprobadas (con o sin goce) y desaprobadas.</p>
+      </div>
+      <button class="btn btn-secondary btn-sm" onclick="JefaturaUI.cargar()">Actualizar</button>
+    </div>
+
+    <div class="subtabs" id="jefeTabs">
+      <button class="btn btn-primary btn-sm tab-pill" id="jefeTabPend" onclick="JefaturaUI.cambiarTab('Pendiente')">
+        Solicitudes <span class="pill-count" id="jefeCountPend">0</span>
+      </button>
+      <button class="btn btn-secondary btn-sm tab-pill" id="jefeTabAprob" onclick="JefaturaUI.cambiarTab('Aprobado')">
+        Aprobados <span class="pill-count" id="jefeCountAprob">0</span>
+      </button>
+      <button class="btn btn-secondary btn-sm tab-pill" id="jefeTabDesap" onclick="JefaturaUI.cambiarTab('Desaprobado')">
+        Desaprobados <span class="pill-count" id="jefeCountDesap">0</span>
+      </button>
+    </div>
+
+    <div class="filters-bar">
+      <div class="form-group">
+        <label for="jefeFiltroTexto">Buscar trabajador, DNI o codigo</label>
+        <input type="text" id="jefeFiltroTexto" placeholder="Nombre, DNI o codigo..." oninput="JefaturaUI.filtrarLocal()">
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Codigo</th>
+            <th>Trabajador</th>
+            <th>Motivo y Detalle</th>
+            <th>Periodo</th>
+            <th>Constancia</th>
+            <th>Estado</th>
+            <th id="thJefeAcciones">Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="tbodyJefatura"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Modal Confirmar Resolucion -->
+  <div id="modalResolver" class="modal hidden">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3 id="modalResolverTitulo">Confirmar Resolucion</h3>
+        <button class="modal-close" onclick="JefaturaUI.cerrarModal()">&times;</button>
+      </div>
+      <p id="modalResolverResumen" style="font-size:13px;margin-top:0;"></p>
+      <div class="form-group">
+        <label for="resolverObs">Observacion (opcional)</label>
+        <textarea id="resolverObs" rows="2" placeholder="Motivo o comentario adicional..."></textarea>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" onclick="JefaturaUI.cerrarModal()">Cancelar</button>
+        <button type="button" class="btn" id="btnConfirmarResolucion" onclick="JefaturaUI.confirmarResolucion()">Confirmar</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+    <!-- Vista Consolidado (RRHH / Admin / Recepcion) -->
+<section id="view-consolidado" class="view-section hidden">
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Consolidado General de Permisos</h2>
+        <p class="card-subtitle">Consulta en tiempo real para RRHH, Administracion y Control de Salidas (Recepcion).</p>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-secondary btn-sm" onclick="RrhhUI.exportarCsvConsolidado()">Exportar CSV</button>
+        <button class="btn btn-primary btn-sm" onclick="RrhhUI.cargarConsolidado()">Actualizar</button>
+      </div>
+    </div>
+
+    <div class="kpi-row">
+      <div class="kpi-card"><div class="kpi-label">Total</div><div class="kpi-val" id="kpiTotal">0</div></div>
+      <div class="kpi-card"><div class="kpi-label">Pendientes</div><div class="kpi-val" style="color:var(--warning)" id="kpiPend">0</div></div>
+      <div class="kpi-card"><div class="kpi-label">Aprobados</div><div class="kpi-val" style="color:var(--success)" id="kpiAprob">0</div></div>
+      <div class="kpi-card"><div class="kpi-label">Desaprobados</div><div class="kpi-val" style="color:var(--danger)" id="kpiDeneg">0</div></div>
+    </div>
+
+    <div class="filters-bar">
+      <div class="form-group">
+        <label for="consEstado">Estado</label>
+        <select id="consEstado" onchange="RrhhUI.cargarConsolidado()">
+          <option value="TODOS">Todos</option>
+          <option value="Pendiente">Pendiente</option>
+          <option value="Aprobado">Aprobado</option>
+          <option value="Desaprobado">Desaprobado</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="consDepto">Departamento</label>
+        <select id="consDepto" onchange="RrhhUI.cargarConsolidado()">
+          <option value="TODOS">Todos</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="consTexto">Buscar</label>
+        <input type="text" id="consTexto" placeholder="Nombre, DNI, codigo..." oninput="RrhhUI.filtrarConsolidadoLocal()">
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Codigo</th>
+            <th>Registro</th>
+            <th>Trabajador</th>
+            <th>Depto / Jefe</th>
+            <th>Motivo</th>
+            <th>Periodo</th>
+            <th>Constancia</th>
+            <th>Estado</th>
+            <th>Resolucion</th>
+          </tr>
+        </thead>
+        <tbody id="tbodyConsolidado"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- Vista Mantenimiento de Trabajadores (RRHH / Admin) -->
+<section id="view-trabajadores" class="view-section hidden">
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Mantenimiento de Trabajadores</h2>
+        <p class="card-subtitle">Agrega, edita o inactiva trabajadores y asigna su departamento y jefatura inmediata.</p>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-secondary btn-sm" onclick="RrhhUI.cargarTrabajadores()">Actualizar</button>
+        <button class="btn btn-primary btn-sm" onclick="RrhhUI.abrirModalTrabajador()">+ Nuevo Trabajador</button>
+      </div>
+    </div>
+
+    <div class="filters-bar">
+      <div class="form-group">
+        <label for="trabFiltroTexto">Buscar trabajador</label>
+        <input type="text" id="trabFiltroTexto" placeholder="Nombre, DNI, area o jefatura..." oninput="RrhhUI.filtrarTrabajadoresLocal()">
+      </div>
+      <div class="form-group" style="max-width:180px;">
+        <label for="trabFiltroEstado">Estado</label>
+        <select id="trabFiltroEstado" onchange="RrhhUI.filtrarTrabajadoresLocal()">
+          <option value="TODOS">Todos</option>
+          <option value="ACTIVO">Activos</option>
+          <option value="INACTIVO">Inactivos</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>DNI</th>
+            <th>Nombre Completo</th>
+            <th>Departamento</th>
+            <th>Jefatura</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="tbodyTrabajadores"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Modal Trabajador -->
+  <div id="modalTrabajador" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modalTrabTitulo">Nuevo Trabajador</h3>
+        <button class="modal-close" onclick="RrhhUI.cerrarModalTrabajador()">&times;</button>
+      </div>
+      <form onsubmit="RrhhUI.guardarTrabajador(event)">
+        <input type="hidden" id="trabDniOriginal">
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="trabDni">DNI / CE *</label>
+            <input type="text" id="trabDni" required maxlength="9" pattern="\d{8,9}">
+          </div>
+          <div class="form-group">
+            <label for="trabEstado">Estado</label>
+            <select id="trabEstado">
+              <option value="ACTIVO">ACTIVO</option>
+              <option value="INACTIVO">INACTIVO</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="trabNombre">Nombre Completo *</label>
+          <input type="text" id="trabNombre" required>
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="trabDepto">Departamento *</label>
+            <select id="trabDepto" required></select>
+          </div>
+          <div class="form-group">
+            <label for="trabJefatura">Jefatura Inmediata *</label>
+            <select id="trabJefatura" required></select>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" onclick="RrhhUI.cerrarModalTrabajador()">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- Vista Listas y Usuarios/Roles (RRHH / Admin) -->
+<section id="view-listas" class="view-section hidden">
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Configuracion de Listas y Roles</h2>
+        <p class="card-subtitle">Administra departamentos, motivos de permiso y cuentas de Jefatura / RRHH / Recepcion.</p>
+      </div>
+      <button class="btn btn-secondary btn-sm" onclick="RrhhUI.cargarListasYUsuarios()">Actualizar</button>
+    </div>
+
+    <div class="subtabs">
+      <button class="btn btn-primary btn-sm" id="tabBtnListas" onclick="RrhhUI.cambiarSubtab('listas')">Departamentos y Motivos</button>
+      <button class="btn btn-secondary btn-sm" id="tabBtnUsuarios" onclick="RrhhUI.cambiarSubtab('usuarios')">Usuarios y Roles</button>
+      <button class="btn btn-secondary btn-sm" id="tabBtnNotif" onclick="RrhhUI.cambiarSubtab('notif')">Correos de Notificacion</button>
+    </div>
+
+    <!-- Subtab Listas -->
+    <div id="subtab-listas">
+      <div style="display:flex;justify-content:flex-end;margin-bottom:10px;">
+        <button class="btn btn-primary btn-sm" onclick="RrhhUI.abrirModalLista()">+ Agregar Item</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Tipo</th>
+              <th>Valor</th>
+              <th>Adjunto Oblig.</th>
+              <th>Orden</th>
+              <th>Estado</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyListas"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Subtab Usuarios -->
+    <div id="subtab-usuarios" class="hidden">
+      <div class="alert-info">
+        <strong>Nota sobre correos de Jefaturas:</strong> El correo configurado en cada cuenta con rol <strong>JEFATURA</strong> (o RRHH con Jefatura Clave) es el buzon al que llegan automaticamente las solicitudes de su personal. Puedes cambiarlo aqui con el boton <strong>Editar</strong>.
+      </div>
+      <div style="display:flex;justify-content:flex-end;margin-bottom:10px;">
+        <button class="btn btn-primary btn-sm" onclick="RrhhUI.abrirModalUsuario()">+ Nuevo Usuario</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Nombre</th>
+              <th>Correo</th>
+              <th>Rol</th>
+              <th>Jefatura Clave</th>
+              <th>Estado</th>
+              <th>Ultimo Acceso</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyUsuarios"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Subtab Correos de Notificacion -->
+    <div id="subtab-notif" class="hidden">
+      <div class="alert-info">
+        <strong>1. Correos de Jefaturas:</strong> Buzon donde llega cada nueva solicitud segun el jefe asignado al trabajador. Puedes editarlos aqui o en Usuarios y Roles.
+      </div>
+      <div class="table-wrap" style="margin-bottom:20px;">
+        <table>
+          <thead>
+            <tr>
+              <th>Jefatura</th>
+              <th>Clave(s)</th>
+              <th>Correo(s)</th>
+              <th>Estado</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyCorreosJefes"></tbody>
+        </table>
+      </div>
+
+      <div class="alert-info">
+        <strong>2. Copias automaticas (RRHH, Recepcion, Admin):</strong> Correos adicionales que reciben aviso en cada evento. Las reglas del Administrador solo pueden ser editadas por el Administrador.
+      </div>
+      <div style="display:flex;justify-content:flex-end;margin-bottom:10px;">
+        <button class="btn btn-primary btn-sm" onclick="RrhhUI.abrirModalNotif()">+ Nueva Regla de Correo</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Evento</th>
+              <th>Destino</th>
+              <th>Correo(s)</th>
+              <th>Activo</th>
+              <th>Descripcion</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyNotif"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Item Lista -->
+  <div id="modalLista" class="modal hidden">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3 id="modalListaTitulo">Nuevo Item de Lista</h3>
+        <button class="modal-close" onclick="RrhhUI.cerrarModalLista()">&times;</button>
+      </div>
+      <form onsubmit="RrhhUI.guardarLista(event)">
+        <input type="hidden" id="listaRowIndex">
+        <div class="form-group">
+          <label for="listaTipo">Tipo *</label>
+          <select id="listaTipo" required>
+            <option value="DEPARTAMENTO">DEPARTAMENTO</option>
+            <option value="MOTIVO">MOTIVO</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="listaValor">Nombre / Valor *</label>
+          <input type="text" id="listaValor" required>
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="listaAdjunto">Requiere Adjunto</label>
+            <select id="listaAdjunto">
+              <option value="NO">NO</option>
+              <option value="SI">SI</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="listaOrden">Orden</label>
+            <input type="number" id="listaOrden" value="10" min="1">
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="listaEstado">Estado</label>
+          <select id="listaEstado">
+            <option value="ACTIVO">ACTIVO</option>
+            <option value="INACTIVO">INACTIVO</option>
+          </select>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" onclick="RrhhUI.cerrarModalLista()">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Usuario / Rol -->
+  <div id="modalUsuario" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modalUsuarioTitulo">Nuevo Usuario</h3>
+        <button class="modal-close" onclick="RrhhUI.cerrarModalUsuario()">&times;</button>
+      </div>
+      <form onsubmit="RrhhUI.guardarUsuario(event)">
+        <input type="hidden" id="usrIdOriginal">
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="usrNombre">Nombre *</label>
+            <input type="text" id="usrNombre" required>
+          </div>
+          <div class="form-group">
+            <label for="usrCorreo">Correo corporativo *</label>
+            <input type="email" id="usrCorreo" required>
+          </div>
+        </div>
+        <div class="grid-3">
+          <div class="form-group">
+            <label for="usrRol">Rol *</label>
+            <select id="usrRol" required>
+              <option value="JEFATURA">JEFATURA</option>
+              <option value="RRHH">RRHH</option>
+              <option value="RECEPCION">RECEPCION</option>
+              <option value="ADMIN">ADMIN</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="usrJefaturaClave">Jefatura Clave</label>
+            <input type="text" id="usrJefaturaClave" placeholder="Ej. Glenda, Yanet...">
+          </div>
+          <div class="form-group">
+            <label for="usrEstado">Estado</label>
+            <select id="usrEstado">
+              <option value="ACTIVO">ACTIVO</option>
+              <option value="INACTIVO">INACTIVO</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="usrPinNuevo">PIN (dejar vacio para mantener actual o usar default al crear)</label>
+          <input type="password" id="usrPinNuevo" minlength="4" maxlength="20">
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" onclick="RrhhUI.cerrarModalUsuario()">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Regla de Notificacion -->
+  <div id="modalNotif" class="modal hidden">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3 id="modalNotifTitulo">Regla de Notificacion</h3>
+        <button class="modal-close" onclick="RrhhUI.cerrarModalNotif()">&times;</button>
+      </div>
+      <form onsubmit="RrhhUI.guardarNotif(event)">
+        <input type="hidden" id="notifRowIndex">
+        <div class="form-group">
+          <label for="notifEvento">Evento *</label>
+          <select id="notifEvento" required>
+            <option value="NUEVA_SOLICITUD">NUEVA_SOLICITUD</option>
+            <option value="RESOLUCION">RESOLUCION</option>
+            <option value="ALERTA_DNI">ALERTA_DNI</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="notifDestino">Destino / Rol *</label>
+          <input type="text" id="notifDestino" required placeholder="Ej. RRHH_JEFE, RECEPCION, ADMIN">
+        </div>
+        <div class="form-group">
+          <label for="notifCorreo">Correo(s) (separar con coma si hay varios)</label>
+          <input type="text" id="notifCorreo" placeholder="correo@tecnisan.com.pe">
+        </div>
+        <div class="form-group">
+          <label for="notifActivo">Activo</label>
+          <select id="notifActivo">
+            <option value="SI">SI</option>
+            <option value="NO">NO</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="notifDesc">Descripcion</label>
+          <input type="text" id="notifDesc">
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" onclick="RrhhUI.cerrarModalNotif()">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Editar Correo de Jefatura -->
+  <div id="modalCorreoJefe" class="modal hidden">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3>Editar Correo de Jefatura</h3>
+        <button class="modal-close" onclick="RrhhUI.cerrarModalCorreoJefe()">&times;</button>
+      </div>
+      <form onsubmit="RrhhUI.guardarCorreoJefe(event)">
+        <input type="hidden" id="correoJefeId">
+        <div class="form-group">
+          <label>Jefatura</label>
+          <input type="text" id="correoJefeNombre" readonly disabled>
+        </div>
+        <div class="form-group">
+          <label for="correoJefeValor">Correo(s) (separar con coma si hay varios) *</label>
+          <input type="text" id="correoJefeValor" required placeholder="jefe@tecnisan.com.pe">
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" onclick="RrhhUI.cerrarModalCorreoJefe()">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar Correo</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+
+  </main>
+
+  <!-- Modal Login -->
+  <div id="modalLogin" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Acceso Jefatura / RRHH</h3>
+        <button class="modal-close" onclick="AuthUI.cerrarLogin()">&times;</button>
+      </div>
+      <form onsubmit="AuthUI.submitLogin(event)">
+        <input type="hidden" id="loginPerfilId">
+        <div class="form-group">
+          <label>1. Selecciona tu Jefatura / Area</label>
+          <div id="gridPerfilesLogin" class="profile-grid"></div>
+        </div>
+        <div class="form-group">
+          <label for="loginPin" id="lblLoginPin">2. Contrasena</label>
+          <input type="password" id="loginPin" required placeholder="Ingresa tu contrasena">
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" onclick="AuthUI.cerrarLogin()">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="btnLoginSubmit">Ingresar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Cambiar PIN -->
+  <div id="modalPin" class="modal hidden">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3>Cambiar mi PIN</h3>
+        <button class="modal-close" onclick="AuthUI.cerrarCambioPin()">&times;</button>
+      </div>
+      <form onsubmit="AuthUI.submitCambioPin(event)">
+        <div class="form-group">
+          <label for="pinActual">PIN actual</label>
+          <input type="password" id="pinActual" required>
+        </div>
+        <div class="form-group">
+          <label for="pinNuevo">Nuevo PIN (4 a 20 caracteres)</label>
+          <input type="password" id="pinNuevo" minlength="4" maxlength="20" required>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" onclick="AuthUI.cerrarCambioPin()">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Actualizar PIN</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast y Loader Global -->
+  <div id="toastBox" class="toast-box"></div>
+  <div id="globalLoader" class="loader-overlay hidden">
+    <div class="spinner"></div>
+    <span id="loaderText">Procesando...</span>
+  </div>
+
+  <script>
+  const State = {
+    token: localStorage.getItem('sgp_token') || '',
+    usuario: null,
+    perfilesAcceso: [],
+    catalogo: { departamentos: [], motivos: [], trabajadoresPorDepto: {} },
+    solicitudesJefe: [],
+    jefeTab: 'Pendiente',
+    consolidado: [],
+    trabajadores: [],
+    listas: [],
+    jefaturasDisponibles: [],
+    usuarios: [],
+    notificaciones: [],
+    resolucionPendiente: null
+  };
+
+  /* ==================== UTILIDADES Y API ==================== */
+  const API_URL = 'https://script.google.com/macros/s/AKfycbyeNSWMpT7h4CVh-XPjrS9_83XRSVqogzkOd-PJf4WPOjDLylsWhj9NYWCoRZOhqTrT/exec';
+  const Api = {
+    async call(fnName, ...args) {
+      const resp = await fetch(API_URL, {
+        method: 'POST',
+        credentials: 'omit',
+        redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: fnName, args: args })
+      });
+      if (!resp.ok) {
+        throw new Error('Error de red al conectar con el servidor (' + resp.status + ')');
+      }
+      const res = await resp.json();
+      if (res && res.ok) {
+        return res.data;
+      }
+      throw new Error((res && res.error) || 'Error inesperado del servidor');
+    }
+  };
+
+  const Toast = {
+    show(msg, tipo = 'info') {
+      const box = document.getElementById('toastBox');
+      const el = document.createElement('div');
+      el.className = 'toast toast-' + tipo;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => el.remove(), 4200);
+    }
+  };
+
+  function setLoader(visible, texto = 'Procesando...') {
+    document.getElementById('loaderText').textContent = texto;
+    document.getElementById('globalLoader').classList.toggle('hidden', !visible);
+  }
+
+  function esc(str) {
+    return String(str === null || str === undefined ? '' : str)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function badgeEstado(estado, tipoGoce) {
+    const e = String(estado || '').toLowerCase();
+    if (e === 'aprobado') {
+      const goceHtml = tipoGoce ? `<br><span class="badge-goce">${esc(tipoGoce)}</span>` : '';
+      return '<span class="badge badge-aprobado">Aprobado</span>' + goceHtml;
+    }
+    if (e === 'desaprobado' || e === 'denegado') return '<span class="badge badge-denegado">Desaprobado</span>';
+    if (e === 'activo') return '<span class="badge badge-activo">Activo</span>';
+    if (e === 'inactivo') return '<span class="badge badge-inactivo">Inactivo</span>';
+    return '<span class="badge badge-pendiente">Pendiente</span>';
+  }
+
+  /* ==================== NAVEGACION Y SESION ==================== */
+  const AppUI = {
+    async init() {
+      setLoader(true, 'Cargando portal...');
+      try {
+        const [, perfiles] = await Promise.all([
+          TrabajadorUI.cargarCatalogo(),
+          Api.call('apiListarPerfilesAcceso')
+        ]);
+        State.perfilesAcceso = perfiles || [];
+        AuthUI.renderPerfiles();
+        if (State.token) {
+          try {
+            State.usuario = await Api.call('apiValidarSesion', State.token);
+          } catch (_) {
+            State.token = '';
+            localStorage.removeItem('sgp_token');
+          }
+        }
+        AuthUI.actualizarInterfaz();
+      } catch (err) {
+        Toast.show(err.message, 'err');
+      } finally {
+        setLoader(false);
+      }
+    },
+
+    navegar(vista) {
+      document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+      const target = document.getElementById('view-' + vista);
+      if (target) target.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.view === vista);
+      });
+
+      if (vista === 'jefatura') JefaturaUI.cargar();
+      if (vista === 'consolidado') RrhhUI.cargarConsolidado();
+      if (vista === 'trabajadores') RrhhUI.cargarTrabajadores();
+      if (vista === 'listas') RrhhUI.cargarListasYUsuarios();
+    }
+  };
+
+  const AuthUI = {
+    async abrirLogin() {
+      document.getElementById('modalLogin').classList.remove('hidden');
+      if (!State.perfilesAcceso.length) {
+        try {
+          State.perfilesAcceso = await Api.call('apiListarPerfilesAcceso');
+        } catch (_) {}
+      }
+      this.renderPerfiles();
+    },
+    cerrarLogin() {
+      document.getElementById('modalLogin').classList.add('hidden');
+    },
+    renderPerfiles() {
+      const grid = document.getElementById('gridPerfilesLogin');
+      if (!grid) return;
+      const selActual = document.getElementById('loginPerfilId').value;
+      grid.innerHTML = State.perfilesAcceso.map(p => `
+        <button type="button" class="profile-tile ${selActual === p.idUsuario ? 'selected' : ''}"
+          onclick="AuthUI.seleccionarPerfil('${esc(p.idUsuario)}')">
+          <span class="profile-tile-name">${esc(p.nombreMostrar)}</span>
+          <span class="profile-tile-role">${esc(p.rol)}</span>
+        </button>
+      `).join('');
+    },
+    seleccionarPerfil(idUsuario) {
+      document.getElementById('loginPerfilId').value = idUsuario;
+      const p = State.perfilesAcceso.find(x => x.idUsuario === idUsuario);
+      document.getElementById('lblLoginPin').textContent = p
+        ? `2. Contrasena para ${p.nombreMostrar}`
+        : '2. Contrasena';
+      this.renderPerfiles();
+      document.getElementById('loginPin').focus();
+    },
+    async submitLogin(e) {
+      e.preventDefault();
+      const idUsuario = document.getElementById('loginPerfilId').value.trim();
+      const contrasena = document.getElementById('loginPin').value.trim();
+      if (!idUsuario) {
+        Toast.show('Selecciona primero un cuadradito de Jefatura o RRHH.', 'err');
+        return;
+      }
+      setLoader(true, 'Validando acceso...');
+      try {
+        const res = await Api.call('apiLoginPorPerfil', idUsuario, contrasena);
+        State.token = res.token;
+        State.usuario = res.usuario;
+        localStorage.setItem('sgp_token', res.token);
+        document.getElementById('loginPin').value = '';
+        this.cerrarLogin();
+        this.actualizarInterfaz();
+        Toast.show('Bienvenido, ' + res.usuario.nombre, 'ok');
+        if (res.usuario.rol === 'JEFATURA') AppUI.navegar('jefatura');
+        else if (res.usuario.rol === 'RRHH' || res.usuario.rol === 'ADMIN' || res.usuario.rol === 'RECEPCION') AppUI.navegar('consolidado');
+      } catch (err) {
+        Toast.show(err.message, 'err');
+      } finally {
+        setLoader(false);
+      }
+    },
+    async logout() {
+      try {
+        if (State.token) await Api.call('apiCerrarSesion', State.token);
+      } catch (_) {}
+      State.token = '';
+      State.usuario = null;
+      localStorage.removeItem('sgp_token');
+      this.actualizarInterfaz();
+      AppUI.navegar('trabajador');
+      Toast.show('Sesion cerrada', 'info');
+    },
+    actualizarInterfaz() {
+      const u = State.usuario;
+      document.getElementById('btnAbrirLogin').classList.toggle('hidden', !!u);
+      document.getElementById('userChip').classList.toggle('hidden', !u);
+      if (u) {
+        document.getElementById('userNombre').textContent = u.nombre;
+        document.getElementById('userRol').textContent = u.rol;
+      }
+      document.querySelectorAll('.auth-only').forEach(btn => {
+        if (!u) {
+          btn.classList.add('hidden');
+          return;
+        }
+        const roles = (btn.dataset.roles || '').split(',');
+        let visible = roles.indexOf(u.rol) !== -1;
+        // Si es RRHH sin jefaturaClave, ocultar Bandeja Jefatura
+        if (btn.dataset.view === 'jefatura' && u.rol === 'RRHH' && !u.jefaturaClave) {
+          visible = false;
+        }
+        btn.classList.toggle('hidden', !visible);
+      });
+    },
+    abrirCambioPin() {
+      document.getElementById('modalPin').classList.remove('hidden');
+    },
+    cerrarCambioPin() {
+      document.getElementById('modalPin').classList.add('hidden');
+    },
+    async submitCambioPin(e) {
+      e.preventDefault();
+      const actual = document.getElementById('pinActual').value;
+      const nuevo = document.getElementById('pinNuevo').value;
+      setLoader(true, 'Actualizando PIN...');
+      try {
+        await Api.call('apiCambiarPin', State.token, actual, nuevo);
+        document.getElementById('pinActual').value = '';
+        document.getElementById('pinNuevo').value = '';
+        this.cerrarCambioPin();
+        Toast.show('PIN actualizado correctamente', 'ok');
+      } catch (err) {
+        Toast.show(err.message, 'err');
+      } finally {
+        setLoader(false);
+      }
+    }
+  };
+
+  /* ==================== VISTA TRABAJADOR ==================== */
+  const TrabajadorUI = {
+    dniTimer: null,
+
+    async cargarCatalogo() {
+      State.catalogo = await Api.call('apiObtenerCatalogoPublico');
+      const selConsDepto = document.getElementById('consDepto');
+      if (selConsDepto) {
+        selConsDepto.innerHTML = '<option value="TODOS">Todos</option>';
+        State.catalogo.departamentos.forEach(d => {
+          selConsDepto.innerHTML += `<option value="${esc(d)}">${esc(d)}</option>`;
+        });
+      }
+
+      const selMotivo = document.getElementById('solMotivo');
+      selMotivo.innerHTML = '<option value="">Selecciona motivo...</option>';
+      State.catalogo.motivos.forEach(m => {
+        selMotivo.innerHTML += `<option value="${esc(m.valor)}" data-adj="${m.requiereAdjunto ? 'SI' : 'NO'}">${esc(m.valor)}</option>`;
+      });
+    },
+
+    alEscribirDni() {
+      clearTimeout(this.dniTimer);
+      const raw = document.getElementById('solDni').value.trim();
+      const inputNombre = document.getElementById('solNombre');
+      const inputDepto = document.getElementById('solDepto');
+      const flagValido = document.getElementById('solDniValido');
+      const msg = document.getElementById('estadoDniMsg');
+
+      if (!/^\d{8,9}$/.test(raw)) {
+        inputNombre.value = '';
+        inputDepto.value = '';
+        flagValido.value = '0';
+        msg.className = 'help-text';
+        msg.textContent = raw.length > 0 ? 'Escribe 8 o 9 digitos para buscar tus datos.' : '';
+        return;
+      }
+
+      msg.className = 'help-text';
+      msg.textContent = 'Buscando trabajador...';
+
+      this.dniTimer = setTimeout(async () => {
+        try {
+          const res = await Api.call('apiBuscarTrabajadorPorDni', raw);
+          if (document.getElementById('solDni').value.trim() !== raw) return;
+          if (res && res.encontrado) {
+            inputNombre.value = res.nombreCompleto;
+            inputDepto.value = res.departamento;
+            flagValido.value = '1';
+            msg.className = 'help-text dni-ok';
+            msg.textContent = '✓ Trabajador verificado · Jefatura: ' + res.jefatura;
+          } else {
+            inputNombre.value = '';
+            inputDepto.value = '';
+            flagValido.value = '0';
+            msg.className = 'help-text dni-err';
+            msg.textContent = 'DNI no encontrado en la lista de trabajadores activos.';
+          }
+        } catch (err) {
+          flagValido.value = '0';
+          msg.className = 'help-text dni-err';
+          msg.textContent = err.message;
+        }
+      }, 300);
+    },
+
+    alCambiarMotivo() {
+      const sel = document.getElementById('solMotivo');
+      const opt = sel.options[sel.selectedIndex];
+      const req = opt && opt.dataset.adj === 'SI';
+      const grupo = document.getElementById('grupoConstancia');
+      const inputFile = document.getElementById('solArchivo');
+      grupo.classList.toggle('hidden', !req);
+      inputFile.required = !!req;
+    },
+
+    limpiarFormulario() {
+      document.getElementById('solNombre').value = '';
+      document.getElementById('solDepto').value = '';
+      document.getElementById('solDniValido').value = '0';
+      const msg = document.getElementById('estadoDniMsg');
+      msg.className = 'help-text';
+      msg.textContent = '';
+      document.getElementById('grupoConstancia').classList.add('hidden');
+      document.getElementById('solArchivo').required = false;
+    },
+
+    leerArchivoBase64(file) {
+      return new Promise((resolve, reject) => {
+        if (file.size > 10 * 1024 * 1024) {
+          reject(new Error('El archivo supera el limite de 10 MB.'));
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+          const base64 = String(reader.result).split(',')[1] || '';
+          resolve({ nombre: file.name, mimeType: file.type || 'application/octet-stream', base64 });
+        };
+        reader.onerror = () => reject(new Error('No se pudo leer el archivo adjunto.'));
+        reader.readAsDataURL(file);
+      });
+    },
+
+    async enviarSolicitud(e) {
+      e.preventDefault();
+      if (document.getElementById('solDniValido').value !== '1') {
+        Toast.show('Ingresa un DNI valido para cargar tu nombre y departamento.', 'err');
+        document.getElementById('solDni').focus();
+        return;
+      }
+      const box = document.getElementById('resultadoEnvio');
+      box.classList.add('hidden');
+      setLoader(true, 'Registrando solicitud...');
+      try {
+        const fileInput = document.getElementById('solArchivo');
+        let archivo = null;
+        if (fileInput.files && fileInput.files[0]) {
+          archivo = await this.leerArchivoBase64(fileInput.files[0]);
+        }
+        const payload = {
+          departamento: document.getElementById('solDepto').value,
+          nombreCompleto: document.getElementById('solNombre').value,
+          dni: document.getElementById('solDni').value.trim(),
+          motivo: document.getElementById('solMotivo').value,
+          detalleMotivo: document.getElementById('solDetalle').value.trim(),
+          fechaInicio: document.getElementById('solFechaInicio').value,
+          horaInicio: document.getElementById('solHoraInicio').value,
+          fechaFin: document.getElementById('solFechaFin').value,
+          horaFin: document.getElementById('solHoraFin').value,
+          archivo
+        };
+        const res = await Api.call('apiCrearSolicitudPermiso', payload);
+        document.getElementById('formSolicitud').reset();
+        this.limpiarFormulario();
+        box.innerHTML = `<strong>Solicitud registrada: ${esc(res.idSolicitud)}</strong><br>Estado: <strong>${esc(res.estado)}</strong> · Derivada a jefatura: <strong>${esc(res.jefatura)}</strong>.`;
+        box.classList.remove('hidden');
+        Toast.show('Solicitud enviada con exito', 'ok');
+      } catch (err) {
+        Toast.show(err.message, 'err');
+      } finally {
+        setLoader(false);
+      }
+    },
+
+    async consultarPorDni(e) {
+      e.preventDefault();
+      const dni = document.getElementById('consultaDni').value.trim();
+      setLoader(true, 'Buscando solicitudes...');
+      try {
+        const lista = await Api.call('apiConsultarMisSolicitudes', dni);
+        const tbody = document.getElementById('tbodyConsulta');
+        if (!lista.length) {
+          tbody.innerHTML = '<tr><td colspan="7">No se encontraron solicitudes registradas para ese DNI.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = lista.map(s => `
+          <tr>
+            <td data-label="Codigo"><strong>${esc(s.idSolicitud)}</strong></td>
+            <td data-label="Registro">${esc(s.fechaRegistro)}</td>
+            <td data-label="Motivo"><strong>${esc(s.motivo)}</strong><br><span class="help-text">${esc(s.detalleMotivo)}</span></td>
+            <td data-label="Periodo">${esc(s.fechaInicio)} ${esc(s.horaInicio)}<br>a ${esc(s.fechaFin)} ${esc(s.horaFin)}</td>
+            <td data-label="Jefatura">${esc(s.jefatura)}</td>
+            <td data-label="Estado">${badgeEstado(s.estado, s.tipoGoce)}</td>
+            <td data-label="Observacion">${esc(s.observacionJefe || '-')}</td>
+          </tr>
+        `).join('');
+      } catch (err) {
+        Toast.show(err.message, 'err');
+      } finally {
+        setLoader(false);
+      }
+    }
+  };
+
+  /* ==================== VISTA JEFATURA ==================== */
+  const JefaturaUI = {
+    async cargar() {
+      if (!State.token) return;
+      setLoader(true, 'Cargando solicitudes...');
+      try {
+        State.solicitudesJefe = await Api.call('apiListarSolicitudes', State.token, { modo: 'MI_BANDEJA', estado: 'TODOS' });
+        this.actualizarContadores();
+        this.filtrarLocal();
+      } catch (err) {
+        Toast.show(err.message, 'err');
+      } finally {
+        setLoader(false);
+      }
+    },
+    cambiarTab(tab) {
+      State.jefeTab = tab;
+      document.getElementById('jefeTabPend').className = 'btn btn-sm tab-pill ' + (tab === 'Pendiente' ? 'btn-primary' : 'btn-secondary');
+      document.getElementById('jefeTabAprob').className = 'btn btn-sm tab-pill ' + (tab === 'Aprobado' ? 'btn-primary' : 'btn-secondary');
+      document.getElementById('jefeTabDesap').className = 'btn btn-sm tab-pill ' + (tab === 'Desaprobado' ? 'btn-primary' : 'btn-secondary');
+      document.getElementById('thJefeAcciones').textContent = tab === 'Pendiente' ? 'Acciones' : 'Resolucion';
+      this.filtrarLocal();
+    },
+    actualizarContadores() {
+      const pend = State.solicitudesJefe.filter(s => s.estado === 'Pendiente').length;
+      const aprob = State.solicitudesJefe.filter(s => s.estado === 'Aprobado').length;
+      const desap = State.solicitudesJefe.filter(s => s.estado === 'Desaprobado' || s.estado === 'Denegado').length;
+      document.getElementById('jefeCountPend').textContent = pend;
+      document.getElementById('jefeCountAprob').textContent = aprob;
+      document.getElementById('jefeCountDesap').textContent = desap;
+    },
+    filtrarLocal() {
+      const q = document.getElementById('jefeFiltroTexto').value.trim().toUpperCase();
+      const tab = State.jefeTab || 'Pendiente';
+      const lista = State.solicitudesJefe.filter(s => {
+        const matchEstado = tab === 'Desaprobado'
+          ? (s.estado === 'Desaprobado' || s.estado === 'Denegado')
+          : s.estado === tab;
+        const matchTexto = !q || s.nombreCompleto.toUpperCase().includes(q) || s.dni.includes(q) || s.idSolicitud.toUpperCase().includes(q);
+        return matchEstado && matchTexto;
+      });
+      const tbody = document.getElementById('tbodyJefatura');
+      if (!lista.length) {
+        tbody.innerHTML = `<tr><td colspan="7">No hay solicitudes en ${esc(tab === 'Pendiente' ? 'Solicitudes pendientes' : (tab === 'Aprobado' ? 'Aprobados' : 'Desaprobados'))}.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = lista.map(s => {
+        const colFinal = tab === 'Pendiente'
+          ? `<div class="action-group">
+              <button class="btn btn-success btn-sm" onclick="JefaturaUI.abrirModal('${esc(s.idSolicitud)}','Aprobado','Con goce')">Aprobar con goce</button>
+              <button class="btn btn-warning btn-sm" onclick="JefaturaUI.abrirModal('${esc(s.idSolicitud)}','Aprobado','Sin goce')">Aprobar sin goce</button>
+              <button class="btn btn-danger btn-sm" onclick="JefaturaUI.abrirModal('${esc(s.idSolicitud)}','Desaprobado','')">Desaprobar</button>
+            </div>`
+          : `<div><strong>${esc(s.fechaResolucion || '-')}</strong><br><span class="help-text">${esc(s.observacionJefe || 'Sin observacion')}</span></div>`;
+
+        return `
+        <tr>
+          <td data-label="Codigo"><strong>${esc(s.idSolicitud)}</strong><br><span class="help-text">${esc(s.fechaRegistro)}</span></td>
+          <td data-label="Trabajador"><strong>${esc(s.nombreCompleto)}</strong><br><span class="help-text">DNI: ${esc(s.dni)} · ${esc(s.departamento)}</span></td>
+          <td data-label="Motivo"><strong>${esc(s.motivo)}</strong><br><span class="help-text">${esc(s.detalleMotivo)}</span></td>
+          <td data-label="Periodo">${esc(s.fechaInicio)} ${esc(s.horaInicio)}<br>a ${esc(s.fechaFin)} ${esc(s.horaFin)}</td>
+          <td data-label="Constancia">${s.urlConstancia ? `<a href="${esc(s.urlConstancia)}" target="_blank">Ver archivo</a>` : '-'}</td>
+          <td data-label="Estado">${badgeEstado(s.estado, s.tipoGoce)}</td>
+          <td data-label="${tab === 'Pendiente' ? 'Acciones' : 'Resolucion'}">${colFinal}</td>
+        </tr>`;
+      }).join('');
+    },
+    abrirModal(idSolicitud, decision, tipoGoce) {
+      const sol = State.solicitudesJefe.find(s => s.idSolicitud === idSolicitud);
+      if (!sol) return;
+      State.resolucionPendiente = { idSolicitud, decision, tipoGoce: tipoGoce || '' };
+      let titulo = 'Desaprobar Solicitud';
+      let btnClass = 'btn-danger';
+      let btnText = 'Confirmar Desaprobacion';
+      if (decision === 'Aprobado') {
+        titulo = tipoGoce === 'Con goce' ? 'Aprobar Con Goce' : 'Aprobar Sin Goce';
+        btnClass = tipoGoce === 'Con goce' ? 'btn-success' : 'btn-warning';
+        btnText = 'Confirmar (' + tipoGoce + ')';
+      }
+      document.getElementById('modalResolverTitulo').textContent = titulo;
+      document.getElementById('modalResolverResumen').textContent = `${sol.idSolicitud} · ${sol.nombreCompleto} (${sol.motivo})`;
+      document.getElementById('resolverObs').value = '';
+      const btn = document.getElementById('btnConfirmarResolucion');
+      btn.className = 'btn ' + btnClass;
+      btn.textContent = btnText;
+      document.getElementById('modalResolver').classList.remove('hidden');
+    },
+    cerrarModal() {
+      document.getElementById('modalResolver').classList.add('hidden');
+      State.resolucionPendiente = null;
+    },
+    async confirmarResolucion() {
+      if (!State.resolucionPendiente) return;
+      const { idSolicitud, decision, tipoGoce } = State.resolucionPendiente;
+      const obs = document.getElementById('resolverObs').value.trim();
+      setLoader(true, 'Registrando resolucion...');
+      try {
+        await Api.call('apiResolverSolicitud', State.token, idSolicitud, decision, obs, tipoGoce);
+        this.cerrarModal();
+        Toast.show(decision === 'Aprobado' ? `Aprobado (${tipoGoce})` : 'Solicitud desaprobada', 'ok');
+        await this.cargar();
+      } catch (err) {
+        Toast.show(err.message, 'err');
+      } finally {
+        setLoader(false);
+      }
+    }
+  };
+
+  /* ==================== VISTA RRHH / ADMIN / CONSOLIDADO ==================== */
+  const RrhhUI = {
+    async cargarConsolidado() {
+      if (!State.token) return;
+      const estado = document.getElementById('consEstado').value;
+      const departamento = document.getElementById('consDepto').value;
+      setLoader(true, 'Cargando consolidado...');
+      try {
+        State.consolidado = await Api.call('apiListarSolicitudes', State.token, { estado, departamento });
+        this.filtrarConsolidadoLocal();
+      } catch (err) {
+        Toast.show(err.message, 'err');
+      } finally {
+        setLoader(false);
+      }
+    },
+    filtrarConsolidadoLocal() {
+      const q = document.getElementById('consTexto').value.trim().toUpperCase();
+      const lista = State.consolidado.filter(s =>
+        !q || s.nombreCompleto.toUpperCase().includes(q) || s.dni.includes(q) || s.idSolicitud.toUpperCase().includes(q)
+      );
+      document.getElementById('kpiTotal').textContent = lista.length;
+      document.getElementById('kpiPend').textContent = lista.filter(x => x.estado === 'Pendiente').length;
+      document.getElementById('kpiAprob').textContent = lista.filter(x => x.estado === 'Aprobado').length;
+      document.getElementById('kpiDeneg').textContent = lista.filter(x => x.estado === 'Desaprobado' || x.estado === 'Denegado').length;
+
+      const tbody = document.getElementById('tbodyConsolidado');
+      if (!lista.length) {
+        tbody.innerHTML = '<tr><td colspan="9">Sin registros para mostrar.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = lista.map(s => `
+        <tr>
+          <td data-label="Codigo"><strong>${esc(s.idSolicitud)}</strong></td>
+          <td data-label="Registro">${esc(s.fechaRegistro)}</td>
+          <td data-label="Trabajador"><strong>${esc(s.nombreCompleto)}</strong><br><span class="help-text">DNI: ${esc(s.dni)}</span></td>
+          <td data-label="Area / Jefe">${esc(s.departamento)}<br><span class="help-text">Jefe: ${esc(s.jefatura)}</span></td>
+          <td data-label="Motivo"><strong>${esc(s.motivo)}</strong><br><span class="help-text">${esc(s.detalleMotivo)}</span></td>
+          <td data-label="Periodo">${esc(s.fechaInicio)} ${esc(s.horaInicio)}<br>a ${esc(s.fechaFin)} ${esc(s.horaFin)}</td>
+          <td data-label="Constancia">${s.urlConstancia ? `<a href="${esc(s.urlConstancia)}" target="_blank">Ver</a>` : '-'}</td>
+          <td data-label="Estado">${badgeEstado(s.estado, s.tipoGoce)}</td>
+          <td data-label="Resolucion">${esc(s.resueltoPor || '-')}<br><span class="help-text">${esc(s.fechaResolucion)}</span></td>
+        </tr>
+      `).join('');
+    },
+    exportarCsvConsolidado() {
+      if (!State.consolidado.length) {
+        Toast.show('No hay datos para exportar', 'info');
+        return;
+      }
+      const headers = ['ID','Registro','DNI','Trabajador','Departamento','Jefatura','Motivo','Detalle','Inicio','Fin','Estado','Tipo_Goce','ResueltoPor'];
+      const filas = State.consolidado.map(s => [
+        s.idSolicitud, s.fechaRegistro, s.dni, s.nombreCompleto, s.departamento, s.jefatura,
+        s.motivo, s.detalleMotivo, s.fechaInicio + ' ' + s.horaInicio, s.fechaFin + ' ' + s.horaFin,
+        s.estado, s.tipoGoce, s.resueltoPor
+      ].map(v => '"' + String(v || '').replace(/"/g, '""') + '"').join(','));
+      const csv = '\uFEFF' + headers.join(',') + '\n' + filas.join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Consolidado_Permisos.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    },
+
+    /* ---- Trabajadores ---- */
+    async cargarTrabajadores() {
+      setLoader(true, 'Cargando trabajadores...');
+      try {
+        const [trab, listasInfo] = await Promise.all([
+          Api.call('apiListarTrabajadores', State.token),
+          Api.call('apiListarListasConfig', State.token)
+        ]);
+        State.trabajadores = trab;
+        State.listas = listasInfo.items;
+        State.jefaturasDisponibles = listasInfo.jefaturasDisponibles;
+        this.poblarSelectsTrabajador();
+        this.filtrarTrabajadoresLocal();
+      } catch (err) {
+        Toast.show(err.message, 'err');
+      } finally {
+        setLoader(false);
+      }
+    },
+    poblarSelectsTrabajador() {
+      const selDepto = document.getElementById('trabDepto');
+      const deptos = State.listas.filter(i => i.tipoLista === 'DEPARTAMENTO' && i.estado === 'ACTIVO');
+      selDepto.innerHTML = deptos.map(d => `<option value="${esc(d.valor)}">${esc(d.valor)}</option>`).join('');
+      const selJefe = document.getElementById('trabJefatura');
+      selJefe.innerHTML = State.jefaturasDisponibles.map(j => `<option value="${esc(j)}">${esc(j)}</option>`).join('');
+    },
+    filtrarTrabajadoresLocal() {
+      const q = document.getElementById('trabFiltroTexto').value.trim().toUpperCase();
+      const est = document.getElementById('trabFiltroEstado').value;
+      const lista = State.trabajadores.filter(t => {
+        const okEst = est === 'TODOS' || t.estado === est;
+        const okQ = !q || t.nombreCompleto.toUpperCase().includes(q) || t.dni.includes(q) || t.departamento.toUpperCase().includes(q) || t.jefatura.toUpperCase().includes(q);
+        return okEst && okQ;
+      });
+      const tbody = document.getElementById('tbodyTrabajadores');
+      tbody.innerHTML = lista.map(t => `
+        <tr>
+          <td data-label="DNI">${esc(t.dni)}</td>
+          <td data-label="Trabajador"><strong>${esc(t.nombreCompleto)}</strong></td>
+          <td data-label="Departamento">${esc(t.departamento)}</td>
+          <td data-label="Jefatura">${esc(t.jefatura)}</td>
+          <td data-label="Estado">${badgeEstado(t.estado)}</td>
+          <td data-label="Acciones">
+            <div class="action-group">
+              <button class="btn btn-secondary btn-sm" onclick="RrhhUI.abrirModalTrabajador('${esc(t.dni)}')">Editar</button>
+              <button class="btn ${t.estado === 'ACTIVO' ? 'btn-warning' : 'btn-success'} btn-sm"
+                onclick="RrhhUI.toggleEstadoTrabajador('${esc(t.dni)}','${t.estado === 'ACTIVO' ? 'INACTIVO' : 'ACTIVO'}')">
+                ${t.estado === 'ACTIVO' ? 'Inactivar' : 'Activar'}
+              </button>
+              <button class="btn btn-danger btn-sm" onclick="RrhhUI.eliminarTrabajador('${esc(t.dni)}','${esc(t.nombreCompleto)}')">Eliminar</button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+    },
+    abrirModalTrabajador(dni = '') {
+      const t = dni ? State.trabajadores.find(x => x.dni === dni) : null;
+      document.getElementById('modalTrabTitulo').textContent = t ? 'Editar Trabajador' : 'Nuevo Trabajador';
+      document.getElementById('trabDniOriginal').value = t ? t.dni : '';
+      document.getElementById('trabDni').value = t ? t.dni : '';
+      document.getElementById('trabNombre').value = t ? t.nombreCompleto : '';
+      document.getElementById('trabDepto').value = t ? t.departamento : (State.catalogo.departamentos[0] || '');
+      document.getElementById('trabJefatura').value = t ? t.jefatura : (State.jefaturasDisponibles[0] || '');
+      document.getElementById('trabEstado').value = t ? t.estado : 'ACTIVO';
+      document.getElementById('modalTrabajador').classList.remove('hidden');
+    },
+    cerrarModalTrabajador() {
+      document.getElementById('modalTrabajador').classList.add('hidden');
+    },
+    async guardarTrabajador(e) {
+      e.preventDefault();
+      const payload = {
+        dniOriginal: document.getElementById('trabDniOriginal').value,
+        dni: document.getElementById('trabDni').value.trim(),
+        nombreCompleto: document.getElementById('trabNombre').value.trim(),
+        departamento: document.getElementById('trabDepto').value,
+        jefatura: document.getElementById('trabJefatura').value,
+        correo: '',
+        estado: document.getElementById('trabEstado').value
+      };
+      setLoader(true, 'Guardando trabajador...');
+      try {
+        await Api.call('apiGuardarTrabajador', State.token, payload);
+        this.cerrarModalTrabajador();
+        await Promise.all([this.cargarTrabajadores(), TrabajadorUI.cargarCatalogo()]);
+        Toast.show('Trabajador guardado correctamente', 'ok');
+      } catch (err) {
+        Toast.show(err.message, 'err');
+      } finally {
+        setLoader(false);
+      }
+    },
+    async toggleEstadoTrabajador(dni, nuevoEstado) {
+      setLoader(true, 'Actualizando estado...');
+      try {
+        await Api.call('apiCambiarEstadoTrabajador', State.token, dni, nuevoEstado);
+        await Promise.all([this.cargarTrabajadores(), TrabajadorUI.cargarCatalogo()]);
+        Toast.show('Estado actualizado', 'ok');
+      } catch (err) {
+        Toast.show(err.message, 'err');
+      } finally {
+        setLoader(false);
+      }
+    },
+    async eliminarTrabajador(dni, nombre) {
+      if (!confirm(`¿Eliminar definitivamente al trabajador ${nombre} (DNI: ${dni}) de Google Sheets?`)) return;
+      setLoader(true, 'Eliminando trabajador...');
+      try {
+        await Api.call('apiEliminarTrabajador', State.token, dni);
+        await Promise.all([this.cargarTrabajadores(), TrabajadorUI.cargarCatalogo()]);
+        Toast.show('Trabajador eliminado de la hoja y del portal', 'ok');
+      } catch (err) {
+        Toast.show(err.message, 'err');
+      } finally {
+        setLoader(false);
+      }
+    },
+
+    /* ---- Listas, Usuarios y Notificaciones ---- */
+    cambiarSubtab(cual) {
+      document.getElementById('subtab-listas').classList.toggle('hidden', cual !== 'listas');
+      document.getElementById('subtab-usuarios').classList.toggle('hidden', cual !== 'usuarios');
+      document.getElementById('subtab-notif').classList.toggle('hidden', cual !== 'notif');
+      document.getElementById('tabBtnListas').className = 'btn btn-sm ' + (cual === 'listas' ? 'btn-primary' : 'btn-secondary');
+      document.getElementById('tabBtnUsuarios').className = 'btn btn-sm ' + (cual === 'usuarios' ? 'btn-primary' : 'btn-secondary');
+      document.getElementById('tabBtnNotif').className = 'btn btn-sm ' + (cual === 'notif' ? 'btn-primary' : 'btn-secondary');
+    },
+    async cargarListasYUsuarios() {
+      setLoader(true, 'Cargando configuracion...');
+      try {
+        const [listasInfo, usuarios, notifs] = await Promise.all([
+          Api.call('apiListarListasConfig', State.token),
+          Api.call('apiListarUsuariosRoles', State.token),
+          Api.call('apiListarNotificacionesConfig', State.token)
+        ]);
+        State.listas = listasInfo.items;
+        State.jefaturasDisponibles = listasInfo.jefaturasDisponibles;
+        State.usuarios = usuarios;
+        State.notificaciones = notifs;
+        this.renderListas();
+        this.renderUsuarios();
+        this.renderNotificaciones();
+      } catch (err) {
+        Toast.show(err.message, 'err');
+      } finally {
+        setLoader(false);
+      }
+    },
+    renderListas() {
+      const tbody = document.getElementById('tbodyListas');
+      tbody.innerHTML = State.listas.map(it => `
+        <tr>
+          <td data-label="Tipo"><strong>${esc(it.tipoLista)}</strong></td>
+          <td data-label="Valor">${esc(it.valor)}</td>
+          <td data-label="Adjunto">${esc(it.requiereAdjunto)}</td>
+          <td data-label="Orden">${esc(it.orden)}</td>
+          <td data-label="Estado">${badgeEstado(it.estado)}</td>
+          <td data-label="Acciones">
+            <div class="action-group">
+              <button class="btn btn-secondary btn-sm" onclick="RrhhUI.abrirModalLista(${it.rowIndex})">Editar</button>
+              <button class="btn ${it.estado === 'ACTIVO' ? 'btn-warning' : 'btn-success'} btn-sm"
+                onclick="RrhhUI.toggleEstadoLista(${it.rowIndex},'${it.estado === 'ACTIVO' ? 'INACTIVO' : 'ACTIVO'}')">
+                ${it.estado === 'ACTIVO' ? 'Inactivar' : 'Activar'}
+              </button>
+              <button class="btn btn-danger btn-sm" onclick="RrhhUI.eliminarLista(${it.rowIndex},'${esc(it.valor)}')">Eliminar</button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+    },
+    abrirModalLista(rowIndex = null) {
+      const it = rowIndex ? State.listas.find(x => x.rowIndex === rowIndex) : null;
+      document.getElementById('modalListaTitulo').textContent = it ? 'Editar Item' : 'Nuevo Item de Lista';
+      document.getElementById('listaRowIndex').value = it ? it.rowIndex : '';
+      document.getElementById('listaTipo').value = it ? it.tipoLista : 'DEPARTAMENTO';
+      document.getElementById('listaValor').value = it ? it.valor : '';
+      document.getElementById('listaAdjunto').value = it ? it.requiereAdjunto : 'NO';
+      document.getElementById('listaOrden').value = it ? it.orden : 10;
+      document.getElementById('listaEstado').value = it ? it.estado : 'ACTIVO';
+      document.getElementById('modalLista').classList.remove('hidden');
+    },
+    cerrarModalLista() {
+      document.getElementById('modalLista').classList.add('hidden');
+    },
+    async guardarLista(e) {
+      e.preventDefault();
+      const payload = {
+        rowIndex: document.getElementById('listaRowIndex').value || null,
+        tipoLista: document.getElementById('listaTipo').value,
+        valor: document.getElementById('listaValor').value.trim(),
+        requiereAdjunto: document.getElementById('listaAdjunto').value,
+        orden: Number(document.getElementById('listaOrden').value || 10),
+        estado: document.getElementById('listaEstado').value
+      };
+      setLoader(true, 'Guardando item...');
+      try {
+        await Api.call('apiGuardarItemLista', State.token, payload);
+        this.cerrarModalLista();
+        await Promise.all([this.cargarListasYUsuarios(), TrabajadorUI.cargarCatalogo()]);
+        Toast.show('Lista actualizada', 'ok');
+      } catch (err) {
+        Toast.show(err.message, 'err');
+      } finally {
+        setLoader(false);
+      }
+    },
+    async toggleEstadoLista(rowIndex, nuevoEstado) {
+      setLoader(true, 'Actualizando...');
+      try {
+        await Api.call('apiCambiarEstadoItemLista', State.token, rowIndex, nuevoEstado);
+        await Promise.all([this.cargarListasYUsuarios(), TrabajadorUI.cargarCatalogo()]);
+        Toast.show('Estado actualizado', 'ok');
+      } catch (err) {
+        Toast.show(err.message, 'err');
+      } finally {
+        setLoader(false);
+      }
+    },
+    async eliminarLista(rowIndex, valor) {
+      if (!confirm(`¿Eliminar "${valor}" definitivamente de Google Sheets?`)) return;
+      setLoader(true, 'Eliminando item...');
+      try {
+        await Api.call('apiEliminarItemLista', State.token, rowIndex);
+        await Promise.all([this.cargarListasYUsuarios(), TrabajadorUI.cargarCatalogo()]);
+        Toast.show('Item eliminado', 'ok');
+      } catch (err) {
+        Toast.show(err.message, 'err');
+      } finally {
+        setLoader(false);
+      }
+    },
+    renderUsuarios() {
+      const esAdmin = State.usuario && State.usuario.rol === 'ADMIN';
+      const idActual = State.usuario ? State.usuario.idUsuario : '';
+      const tbody = document.getElementById('tbodyUsuarios');
+      tbody.innerHTML = State.usuarios.map(u => {
+        const esRowAdmin = u.rol === 'ADMIN' || u.idUsuario === 'USR-ADMIN';
+        let accionHtml = '';
+        if (!esAdmin && esRowAdmin) {
+          accionHtml = '<span class="help-text">Protegido (Admin)</span>';
+        } else {
+          const btnDel = (u.idUsuario !== idActual && !esRowAdmin)
+            ? `<button class="btn btn-danger btn-sm" onclick="RrhhUI.eliminarUsuario('${esc(u.idUsuario)}','${esc(u.nombre)}')">Eliminar</button>`
+            : '';
+          accionHtml = `<div class="action-group"><button class="btn btn-secondary btn-sm" onclick="RrhhUI.abrirModalUsuario('${esc(u.idUsuario)}')">Editar</button>${btnDel}</div>`;
+        }
+        return `
+        <tr>
+          <td data-label="ID">${esc(u.idUsuario)}</td>
+          <td data-label="Nombre"><strong>${esc(u.nombre)}</strong></td>
+          <td data-label="Correo">${esc(u.correo)}</td>
+          <td data-label="Rol"><strong>${esc(u.rol)}</strong></td>
+          <td data-label="Jefatura Clave">${esc(u.jefaturaClave || '-')}</td>
+          <td data-label="Estado">${badgeEstado(u.estado)}</td>
+          <td data-label="Ultimo Acceso">${esc(u.ultimoAcceso || '-')}</td>
+          <td data-label="Acciones">${accionHtml}</td>
+        </tr>`;
+      }).join('');
+    },
+    abrirModalUsuario(idUsuario = '') {
+      const u = idUsuario ? State.usuarios.find(x => x.idUsuario === idUsuario) : null;
+      const esAdmin = State.usuario && State.usuario.rol === 'ADMIN';
+      const optAdmin = document.querySelector('#usrRol option[value="ADMIN"]');
+      if (optAdmin) optAdmin.disabled = !esAdmin;
+      document.getElementById('modalUsuarioTitulo').textContent = u ? 'Editar Usuario' : 'Nuevo Usuario';
+      document.getElementById('usrIdOriginal').value = u ? u.idUsuario : '';
+      document.getElementById('usrNombre').value = u ? u.nombre : '';
+      document.getElementById('usrCorreo').value = u ? u.correo : '';
+      document.getElementById('usrRol').value = u ? u.rol : 'JEFATURA';
+      document.getElementById('usrJefaturaClave').value = u ? u.jefaturaClave : '';
+      document.getElementById('usrEstado').value = u ? u.estado : 'ACTIVO';
+      document.getElementById('usrPinNuevo').value = '';
+      document.getElementById('modalUsuario').classList.remove('hidden');
+    },
+    cerrarModalUsuario() {
+      document.getElementById('modalUsuario').classList.add('hidden');
+    },
+    async guardarUsuario(e) {
+      e.preventDefault();
+      const payload = {
+        idUsuario: document.getElementById('usrIdOriginal').value || null,
+        nombre: document.getElementById('usrNombre').value.trim(),
+        correo: document.getElementById('usrCorreo').value.trim(),
+        rol: document.getElementById('usrRol').value,
+        jefaturaClave: document.getElementById('usrJefaturaClave').value.trim(),
+        estado: document.getElementById('usrEstado').value,
+        pinNuevo: document.getElementById('usrPinNuevo').value.trim()
+      };
+      setLoader(true, 'Guardando usuario...');
+      try {
+        await Api.call('apiGuardarUsuarioRole', State.token, payload);
+        this.cerrarModalUsuario();
+        await this.cargarListasYUsuarios();
+        Toast.show('Usuario guardado correctamente', 'ok');
+      } catch (err) {
+        Toast.show(err.message, 'err');
+      } finally {
+        setLoader(false);
+      }
+    },
+
+    renderNotificaciones() {
+      const esAdmin = State.usuario && State.usuario.rol === 'ADMIN';
+      const jefes = State.usuarios.filter(u => u.jefaturaClave || u.rol === 'JEFATURA');
+      const tbodyJefes = document.getElementById('tbodyCorreosJefes');
+      if (tbodyJefes) {
+        tbodyJefes.innerHTML = jefes.map(j => `
+          <tr>
+            <td data-label="Jefatura"><strong>${esc(j.nombre)}</strong></td>
+            <td data-label="Clave(s)">${esc(j.jefaturaClave || '-')}</td>
+            <td data-label="Correo(s)">${esc(j.correo)}</td>
+            <td data-label="Estado">${badgeEstado(j.estado)}</td>
+            <td data-label="Acciones">
+              <button class="btn btn-secondary btn-sm" onclick="RrhhUI.abrirModalCorreoJefe('${esc(j.idUsuario)}')">Editar correo</button>
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      const tbody = document.getElementById('tbodyNotif');
+      tbody.innerHTML = State.notificaciones.map(n => {
+        const esRuleAdmin = n.destino.toUpperCase().includes('ADMIN');
+        const accionHtml = (!esAdmin && esRuleAdmin)
+          ? '<span class="help-text">Protegido (Admin)</span>'
+          : `<div class="action-group"><button class="btn btn-secondary btn-sm" onclick="RrhhUI.abrirModalNotif(${n.rowIndex})">Editar</button><button class="btn btn-danger btn-sm" onclick="RrhhUI.eliminarNotif(${n.rowIndex},'${esc(n.destino)}')">Eliminar</button></div>`;
+        return `
+        <tr>
+          <td data-label="Evento"><strong>${esc(n.evento)}</strong></td>
+          <td data-label="Destino">${esc(n.destino)}</td>
+          <td data-label="Correo(s)">${esc(n.correo || '(Automatico por Jefatura)')}</td>
+          <td data-label="Activo">${badgeEstado(n.activo === 'SI' ? 'ACTIVO' : 'INACTIVO')}</td>
+          <td data-label="Descripcion">${esc(n.descripcion || '-')}</td>
+          <td data-label="Acciones">${accionHtml}</td>
+        </tr>`;
+      }).join('');
+    },
+    abrirModalCorreoJefe(idUsuario) {
+      const j = State.usuarios.find(u => u.idUsuario === idUsuario);
+      if (!j) return;
+      document.getElementById('correoJefeId').value = j.idUsuario;
+      document.getElementById('correoJefeNombre').value = `${j.nombre} (${j.jefaturaClave || j.rol})`;
+      document.getElementById('correoJefeValor').value = j.correo;
+      document.getElementById('modalCorreoJefe').classList.remove('hidden');
+    },
+    cerrarModalCorreoJefe() {
+      document.getElementById('modalCorreoJefe').classList.add('hidden');
+    },
+    async guardarCorreoJefe(e) {
+      e.preventDefault();
+      const idUsuario = document.getElementById('correoJefeId').value;
+      const correo = document.getElementById('correoJefeValor').value.trim();
+      setLoader(true, 'Actualizando correo de jefatura...');
+      try {
+        await Api.call('apiActualizarCorreoJefatura', State.token, idUsuario, correo);
+        this.cerrarModalCorreoJefe();
+        await this.cargarListasYUsuarios();
+        Toast.show('Correo de jefatura actualizado', 'ok');
+      } catch (err) {
+        Toast.show(err.message, 'err');
+      } finally {
+        setLoader(false);
+      }
+    },
+    abrirModalNotif(rowIndex = null) {
+      const n = rowIndex ? State.notificaciones.find(x => x.rowIndex === rowIndex) : null;
+      document.getElementById('modalNotifTitulo').textContent = n ? 'Editar Regla de Correo' : 'Nueva Regla de Correo';
+      document.getElementById('notifRowIndex').value = n ? n.rowIndex : '';
+      document.getElementById('notifEvento').value = n ? n.evento : 'NUEVA_SOLICITUD';
+      document.getElementById('notifDestino').value = n ? n.destino : '';
+      document.getElementById('notifCorreo').value = n ? n.correo : '';
+      document.getElementById('notifActivo').value = n ? n.activo : 'SI';
+      document.getElementById('notifDesc').value = n ? n.descripcion : '';
+      document.getElementById('modalNotif').classList.remove('hidden');
+    },
+    cerrarModalNotif() {
+      document.getElementById('modalNotif').classList.add('hidden');
+    },
+    async guardarNotif(e) {
+      e.preventDefault();
+      const payload = {
+        rowIndex: document.getElementById('notifRowIndex').value || null,
+        evento: document.getElementById('notifEvento').value,
+        destino: document.getElementById('notifDestino').value.trim(),
+        correo: document.getElementById('notifCorreo').value.trim(),
+        activo: document.getElementById('notifActivo').value,
+        descripcion: document.getElementById('notifDesc').value.trim()
+      };
+      setLoader(true, 'Guardando regla de correo...');
+      try {
+        await Api.call('apiGuardarNotificacionConfig', State.token, payload);
+        this.cerrarModalNotif();
+        await this.cargarListasYUsuarios();
+        Toast.show('Regla de notificacion guardada', 'ok');
+      } catch (err) {
+        Toast.show(err.message, 'err');
+      } finally {
+        setLoader(false);
+      }
+    },
+    async eliminarUsuario(idUsuario, nombre) {
+      if (!confirm(`¿Eliminar definitivamente al usuario ${nombre} (${idUsuario}) de Google Sheets?`)) return;
+      setLoader(true, 'Eliminando usuario...');
+      try {
+        await Api.call('apiEliminarUsuarioRole', State.token, idUsuario);
+        await this.cargarListasYUsuarios();
+        Toast.show('Usuario eliminado', 'ok');
+      } catch (err) {
+        Toast.show(err.message, 'err');
+      } finally {
+        setLoader(false);
+      }
+    },
+    async eliminarNotif(rowIndex, destino) {
+      if (!confirm(`¿Eliminar la regla de notificacion para ${destino}?`)) return;
+      setLoader(true, 'Eliminando regla...');
+      try {
+        await Api.call('apiEliminarNotificacionConfig', State.token, rowIndex);
+        await this.cargarListasYUsuarios();
+        Toast.show('Regla eliminada', 'ok');
+      } catch (err) {
+        Toast.show(err.message, 'err');
+      } finally {
+        setLoader(false);
+      }
+    }
+  };
+
+  window.addEventListener('DOMContentLoaded', () => AppUI.init());
+</script>
+
+</body>
+</html>
