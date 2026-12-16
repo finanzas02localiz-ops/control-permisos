@@ -832,23 +832,14 @@
         <thead>
           <tr>
             <th>Codigo</th>
-            <th>Fecha Registro</th>
-            <th>DNI</th>
+            <th>Registro</th>
             <th>Trabajador</th>
-            <th>Departamento</th>
-            <th>Jefatura</th>
+            <th>Depto / Jefe</th>
             <th>Motivo</th>
-            <th>Detalle</th>
-            <th>Fecha Inicio</th>
-            <th>Hora Inicio</th>
-            <th>Fecha Fin</th>
-            <th>Hora Fin</th>
+            <th>Periodo</th>
             <th>Constancia</th>
             <th>Estado</th>
-            <th>Tipo Goce</th>
-            <th>Resuelto Por</th>
-            <th>Fecha Resolucion</th>
-            <th>Observacion</th>
+            <th>Resolucion</th>
           </tr>
         </thead>
         <tbody id="tbodyConsolidado"></tbody>
@@ -1924,14 +1915,15 @@
 
       const tbody = document.getElementById('tbodyConsolidado');
       if (!lista.length) {
-        tbody.innerHTML = '<tr><td colspan="18">Sin registros para mostrar.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="9">Sin registros para mostrar.</td></tr>';
         return;
       }
       const puedeDefinirGoce = State.usuario && (State.usuario.rol === 'RRHH' || State.usuario.rol === 'ADMIN');
       tbody.innerHTML = lista.map(s => {
-        let goceHtml = s.tipoGoce ? `<span class="badge-goce">${esc(s.tipoGoce)}</span>` : '-';
+        let estadoHtml = badgeEstado(s.estado, s.tipoGoce);
         if (puedeDefinirGoce && s.estado === 'Aprobado') {
-          goceHtml = `<select class="select-goce" onchange="RrhhUI.cambiarTipoGoce('${esc(s.idSolicitud)}', this.value)">
+          estadoHtml = `${badgeEstado(s.estado, '')}<br>
+            <select class="select-goce" style="margin-top:4px;" onchange="RrhhUI.cambiarTipoGoce('${esc(s.idSolicitud)}', this.value)">
               <option value="" ${!s.tipoGoce ? 'selected' : ''}>Sin definir</option>
               <option value="Con goce" ${s.tipoGoce === 'Con goce' ? 'selected' : ''}>Con goce</option>
               <option value="Sin goce" ${s.tipoGoce === 'Sin goce' ? 'selected' : ''}>Sin goce</option>
@@ -1939,24 +1931,15 @@
         }
         return `
         <tr>
-          <td data-label="Codigo" class="col-nowrap"><strong>${esc(s.idSolicitud)}</strong></td>
-          <td data-label="Fecha Registro" class="col-nowrap">${esc(s.fechaRegistro)}</td>
-          <td data-label="DNI" class="col-nowrap">${esc(s.dni)}</td>
-          <td data-label="Trabajador" class="col-nowrap"><strong>${esc(s.nombreCompleto)}</strong></td>
-          <td data-label="Departamento" class="col-nowrap">${esc(s.departamento)}</td>
-          <td data-label="Jefatura" class="col-nowrap">${esc(s.jefatura)}</td>
-          <td data-label="Motivo" class="col-nowrap">${esc(s.motivo)}</td>
-          <td data-label="Detalle" class="col-wrap">${esc(s.detalleMotivo || '-')}</td>
-          <td data-label="Fecha Inicio" class="col-nowrap">${esc(s.fechaInicio)}</td>
-          <td data-label="Hora Inicio" class="col-nowrap">${esc(s.horaInicio)}</td>
-          <td data-label="Fecha Fin" class="col-nowrap">${esc(s.fechaFin)}</td>
-          <td data-label="Hora Fin" class="col-nowrap">${esc(s.horaFin)}</td>
-          <td data-label="Constancia" class="col-nowrap">${s.urlConstancia ? `<a href="${esc(s.urlConstancia)}" target="_blank">Ver</a>` : '-'}</td>
-          <td data-label="Estado" class="col-nowrap">${badgeEstado(s.estado, '')}</td>
-          <td data-label="Tipo Goce" class="col-nowrap">${goceHtml}</td>
-          <td data-label="Resuelto Por" class="col-nowrap">${esc(s.resueltoPor || '-')}</td>
-          <td data-label="Fecha Resolucion" class="col-nowrap">${esc(s.fechaResolucion || '-')}</td>
-          <td data-label="Observacion" class="col-wrap">${esc(s.observacionJefe || '-')}</td>
+          <td data-label="Codigo"><strong>${esc(s.idSolicitud)}</strong></td>
+          <td data-label="Registro">${esc(s.fechaRegistro)}</td>
+          <td data-label="Trabajador"><strong>${esc(s.nombreCompleto)}</strong><br><span class="help-text">DNI: ${esc(s.dni)}</span></td>
+          <td data-label="Area / Jefe">${esc(s.departamento)}<br><span class="help-text">Jefe: ${esc(s.jefatura)}</span></td>
+          <td data-label="Motivo"><strong>${esc(s.motivo)}</strong><br><span class="help-text">${esc(s.detalleMotivo)}</span></td>
+          <td data-label="Periodo">${esc(s.fechaInicio)} ${esc(s.horaInicio)}<br>a ${esc(s.fechaFin)} ${esc(s.horaFin)}</td>
+          <td data-label="Constancia">${s.urlConstancia ? `<a href="${esc(s.urlConstancia)}" target="_blank">Ver</a>` : '-'}</td>
+          <td data-label="Estado">${estadoHtml}</td>
+          <td data-label="Resolucion">${esc(s.resueltoPor || '-')}<br><span class="help-text">${esc(s.fechaResolucion)}</span></td>
         </tr>`;
       }).join('');
     },
