@@ -779,7 +779,7 @@
     <div class="card-header">
       <div>
         <h2 class="card-title">Consolidado General de Permisos</h2>
-        <p class="card-subtitle">Consulta en tiempo real para RRHH, Administracion y Control de Salidas (Recepcion).</p>
+        <p class="card-subtitle" id="consSubtitulo">Consulta en tiempo real segun tu nivel de acceso.</p>
       </div>
       <div style="display:flex;gap:8px;">
         <button class="btn btn-secondary btn-sm" onclick="RrhhUI.exportarExcelConsolidado()">Exportar Excel</button>
@@ -1418,8 +1418,13 @@
         State.cargado = { jefatura: 0, consolidado: 0, trabajadores: 0, listas: 0 };
         State.solicitudesJefe = [];
         State.consolidado = [];
+        State.consolidadoFiltrado = [];
         State.trabajadores = [];
         State.usuarios = [];
+        const tbCons = document.getElementById('tbodyConsolidado');
+        if (tbCons) tbCons.innerHTML = '';
+        const tbJefe = document.getElementById('tbodyJefatura');
+        if (tbJefe) tbJefe.innerHTML = '';
         localStorage.setItem('sgp_token', res.token);
         document.getElementById('loginPin').value = '';
         this.cerrarLogin();
@@ -1442,8 +1447,13 @@
       State.cargado = { jefatura: 0, consolidado: 0, trabajadores: 0, listas: 0 };
       State.solicitudesJefe = [];
       State.consolidado = [];
+      State.consolidadoFiltrado = [];
       State.trabajadores = [];
       State.usuarios = [];
+      const tbCons = document.getElementById('tbodyConsolidado');
+      if (tbCons) tbCons.innerHTML = '';
+      const tbJefe = document.getElementById('tbodyJefatura');
+      if (tbJefe) tbJefe.innerHTML = '';
       localStorage.removeItem('sgp_token');
       this.actualizarInterfaz();
       AppUI.navegar('trabajador');
@@ -1826,6 +1836,7 @@
       if (!State.token) return;
       const tieneCache = State.cargado.consolidado > 0;
       if (!forzar && tieneCache) {
+        this.actualizarAlcanceConsolidado();
         this.filtrarConsolidadoLocal();
         if ((Date.now() - State.cargado.consolidado) <= CACHE_TTL_MS) return;
       }
@@ -1835,11 +1846,42 @@
       try {
         State.consolidado = await Api.call('apiListarSolicitudes', State.token, { estado: 'TODOS', departamento: 'TODOS' });
         State.cargado.consolidado = Date.now();
+        this.actualizarAlcanceConsolidado();
         this.filtrarConsolidadoLocal();
       } catch (err) {
         Toast.show(err.message, 'err');
       } finally {
         setLoader(false);
+      }
+    },
+    actualizarAlcanceConsolidado() {
+      const u = State.usuario || {};
+      const veTodo = !!u.veTodoConsolidado;
+      const sub = document.getElementById('consSubtitulo');
+      if (sub) {
+        sub.textContent = veTodo
+          ? 'Vista completa de todas las areas (RRHH / Gerencia / Administracion).'
+          : `Vista exclusiva de tu area / personal a cargo (${u.jefaturaClave || u.nombre || 'Jefatura'}).`;
+      }
+      const selConsDepto = document.getElementById('consDepto');
+      if (selConsDepto) {
+        const valorPrevio = selConsDepto.value || 'TODOS';
+        let deptos = [];
+        if (veTodo) {
+          deptos = (State.catalogo && State.catalogo.departamentos) ? State.catalogo.departamentos.slice() : [];
+        } else {
+          const vistos = {};
+          (State.consolidado || []).forEach(s => {
+            if (s.departamento && !vistos[s.departamento]) {
+              vistos[s.departamento] = true;
+              deptos.push(s.departamento);
+            }
+          });
+          deptos.sort();
+        }
+        selConsDepto.innerHTML = `<option value="TODOS">${veTodo ? 'Todos' : 'Todos (mi area)'}</option>` +
+          deptos.map(d => `<option value="${esc(d)}">${esc(d)}</option>`).join('');
+        selConsDepto.value = deptos.indexOf(valorPrevio) !== -1 ? valorPrevio : 'TODOS';
       }
     },
     alCambiarMes() {
