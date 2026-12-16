@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Control de Permisos - TECNISAN</title>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
   :root {
     --primary: #1B365D;
@@ -406,7 +407,7 @@
         <button class="nav-btn active" data-view="trabajador" onclick="AppUI.navegar('trabajador')">Solicitar Permiso</button>
         <button class="nav-btn" data-view="consulta" onclick="AppUI.navegar('consulta')">Consultar Estado</button>
         <button class="nav-btn auth-only hidden" data-roles="JEFATURA,RRHH,ADMIN" data-view="jefatura" onclick="AppUI.navegar('jefatura')">Bandeja Jefatura</button>
-        <button class="nav-btn auth-only hidden" data-roles="RRHH,ADMIN,RECEPCION" data-view="consolidado" onclick="AppUI.navegar('consolidado')">Consolidado</button>
+        <button class="nav-btn auth-only hidden" data-roles="JEFATURA,RRHH,ADMIN,RECEPCION" data-view="consolidado" onclick="AppUI.navegar('consolidado')">Consolidado</button>
         <button class="nav-btn auth-only hidden" data-roles="RRHH,ADMIN" data-view="trabajadores" onclick="AppUI.navegar('trabajadores')">Trabajadores</button>
         <button class="nav-btn auth-only hidden" data-roles="RRHH,ADMIN" data-view="listas" onclick="AppUI.navegar('listas')">Listas y Roles</button>
       </nav>
@@ -631,7 +632,7 @@
         <p class="card-subtitle">Consulta en tiempo real para RRHH, Administracion y Control de Salidas (Recepcion).</p>
       </div>
       <div style="display:flex;gap:8px;">
-        <button class="btn btn-secondary btn-sm" onclick="RrhhUI.exportarCsvConsolidado()">Exportar CSV</button>
+        <button class="btn btn-secondary btn-sm" onclick="RrhhUI.exportarExcelConsolidado()">Exportar Excel</button>
         <button class="btn btn-primary btn-sm" onclick="RrhhUI.cargarConsolidado()">Actualizar</button>
       </div>
     </div>
@@ -660,8 +661,19 @@
         </select>
       </div>
       <div class="form-group">
+        <label for="consMes">Mes</label>
+        <input type="month" id="consMes" onchange="RrhhUI.alCambiarMes()">
+      </div>
+      <div class="form-group">
+        <label for="consFecha">Fecha exacta</label>
+        <input type="date" id="consFecha" onchange="RrhhUI.alCambiarFecha()">
+      </div>
+      <div class="form-group">
         <label for="consTexto">Buscar</label>
         <input type="text" id="consTexto" placeholder="Nombre, DNI, codigo..." oninput="RrhhUI.filtrarConsolidadoLocal()">
+      </div>
+      <div class="form-group" style="max-width:110px;display:flex;align-items:flex-end;">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="RrhhUI.limpiarFiltrosConsolidado()">Limpiar</button>
       </div>
     </div>
 
@@ -1126,6 +1138,7 @@
     solicitudesJefe: [],
     jefeTab: 'Pendiente',
     consolidado: [],
+    consolidadoFiltrado: [],
     trabajadores: [],
     listas: [],
     jefaturasDisponibles: [],
@@ -1189,6 +1202,32 @@
     if (e === 'activo') return '<span class="badge badge-activo">Activo</span>';
     if (e === 'inactivo') return '<span class="badge badge-inactivo">Inactivo</span>';
     return '<span class="badge badge-pendiente">Pendiente</span>';
+  }
+
+  function parsearFechaDmY(str) {
+    const txt = String(str || '').trim();
+    let m = txt.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    if (m) {
+      const iso = `${m[3]}-${m[2]}-${m[1]}`;
+      return { iso, ym: `${m[3]}-${m[2]}`, ts: new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1])).getTime() };
+    }
+    m = txt.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (m) {
+      return { iso: txt, ym: `${m[1]}-${m[2]}`, ts: new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).getTime() };
+    }
+    return { iso: '', ym: '', ts: NaN };
+  }
+
+  function calcularHorasPermiso(fechaInicio, horaInicio, fechaFin, horaFin) {
+    const f1 = parsearFechaDmY(fechaInicio);
+    const f2 = parsearFechaDmY(fechaFin);
+    if (!f1.iso || !f2.iso) return 0;
+    const h1 = String(horaInicio || '00:00').trim().split(':');
+    const h2 = String(horaFin || '00:00').trim().split(':');
+    const dt1 = new Date(`${f1.iso}T${('0' + (h1[0] || '0')).slice(-2)}:${('0' + (h1[1] || '0')).slice(-2)}:00`);
+    const dt2 = new Date(`${f2.iso}T${('0' + (h2[0] || '0')).slice(-2)}:${('0' + (h2[1] || '0')).slice(-2)}:00`);
+    if (isNaN(dt1.getTime()) || isNaN(dt2.getTime()) || dt2 <= dt1) return 0;
+    return Math.round(((dt2.getTime() - dt1.getTime()) / 3600000) * 100) / 100;
   }
 
   /* ==================== NAVEGACION Y SESION ==================== */
@@ -1594,13 +1633,21 @@
         tbody.innerHTML = `<tr><td colspan="7">No hay solicitudes en ${esc(tab === 'Pendiente' ? 'Solicitudes pendientes' : (tab === 'Aprobado' ? 'Aprobados' : 'Desaprobados'))}.</td></tr>`;
         return;
       }
+      const puedeDefinirGoce = State.usuario && (State.usuario.rol === 'RRHH' || State.usuario.rol === 'ADMIN');
       tbody.innerHTML = lista.map(s => {
+        let botonesPendiente = '';
+        if (puedeDefinirGoce) {
+          botonesPendiente = `
+            <button class="btn btn-success btn-sm" onclick="JefaturaUI.abrirModal('${esc(s.idSolicitud)}','Aprobado','Con goce')">Aprobar con goce</button>
+            <button class="btn btn-warning btn-sm" onclick="JefaturaUI.abrirModal('${esc(s.idSolicitud)}','Aprobado','Sin goce')">Aprobar sin goce</button>
+            <button class="btn btn-danger btn-sm" onclick="JefaturaUI.abrirModal('${esc(s.idSolicitud)}','Desaprobado','')">Desaprobar</button>`;
+        } else {
+          botonesPendiente = `
+            <button class="btn btn-success btn-sm" onclick="JefaturaUI.abrirModal('${esc(s.idSolicitud)}','Aprobado','')">Aprobar</button>
+            <button class="btn btn-danger btn-sm" onclick="JefaturaUI.abrirModal('${esc(s.idSolicitud)}','Desaprobado','')">Desaprobar</button>`;
+        }
         const colFinal = tab === 'Pendiente'
-          ? `<div class="action-group">
-              <button class="btn btn-success btn-sm" onclick="JefaturaUI.abrirModal('${esc(s.idSolicitud)}','Aprobado','Con goce')">Aprobar con goce</button>
-              <button class="btn btn-warning btn-sm" onclick="JefaturaUI.abrirModal('${esc(s.idSolicitud)}','Aprobado','Sin goce')">Aprobar sin goce</button>
-              <button class="btn btn-danger btn-sm" onclick="JefaturaUI.abrirModal('${esc(s.idSolicitud)}','Desaprobado','')">Desaprobar</button>
-            </div>`
+          ? `<div class="action-group">${botonesPendiente}</div>`
           : `<div><strong>${esc(s.fechaResolucion || '-')}</strong><br><span class="help-text">${esc(s.observacionJefe || 'Sin observacion')}</span></div>`;
 
         return `
@@ -1623,9 +1670,15 @@
       let btnClass = 'btn-danger';
       let btnText = 'Confirmar Desaprobacion';
       if (decision === 'Aprobado') {
-        titulo = tipoGoce === 'Con goce' ? 'Aprobar Con Goce' : 'Aprobar Sin Goce';
-        btnClass = tipoGoce === 'Con goce' ? 'btn-success' : 'btn-warning';
-        btnText = 'Confirmar (' + tipoGoce + ')';
+        if (tipoGoce) {
+          titulo = tipoGoce === 'Con goce' ? 'Aprobar Con Goce' : 'Aprobar Sin Goce';
+          btnClass = tipoGoce === 'Con goce' ? 'btn-success' : 'btn-warning';
+          btnText = 'Confirmar (' + tipoGoce + ')';
+        } else {
+          titulo = 'Aprobar Solicitud';
+          btnClass = 'btn-success';
+          btnText = 'Confirmar Aprobacion';
+        }
       }
       document.getElementById('modalResolverTitulo').textContent = titulo;
       document.getElementById('modalResolverResumen').textContent = `${sol.idSolicitud} · ${sol.nombreCompleto} (${sol.motivo})`;
@@ -1655,7 +1708,7 @@
         State.cargado.consolidado = 0;
         this.actualizarContadores();
         this.filtrarLocal();
-        Toast.show(decision === 'Aprobado' ? `Aprobado (${tipoGoce})` : 'Solicitud desaprobada', 'ok');
+        Toast.show(decision === 'Aprobado' ? (tipoGoce ? `Aprobado (${tipoGoce})` : 'Solicitud aprobada') : 'Solicitud desaprobada', 'ok');
       } catch (err) {
         Toast.show(err.message, 'err');
       } finally {
@@ -1686,16 +1739,39 @@
         setLoader(false);
       }
     },
+    alCambiarMes() {
+      document.getElementById('consFecha').value = '';
+      this.filtrarConsolidadoLocal();
+    },
+    alCambiarFecha() {
+      document.getElementById('consMes').value = '';
+      this.filtrarConsolidadoLocal();
+    },
+    limpiarFiltrosConsolidado() {
+      document.getElementById('consEstado').value = 'TODOS';
+      document.getElementById('consDepto').value = 'TODOS';
+      document.getElementById('consMes').value = '';
+      document.getElementById('consFecha').value = '';
+      document.getElementById('consTexto').value = '';
+      this.filtrarConsolidadoLocal();
+    },
     filtrarConsolidadoLocal() {
       const est = document.getElementById('consEstado').value;
       const depto = document.getElementById('consDepto').value;
+      const mes = document.getElementById('consMes').value;
+      const fechaExacta = document.getElementById('consFecha').value;
       const q = document.getElementById('consTexto').value.trim().toUpperCase();
       const lista = State.consolidado.filter(s => {
         const okEst = est === 'TODOS' || (est === 'Desaprobado' ? (s.estado === 'Desaprobado' || s.estado === 'Denegado') : s.estado === est);
         const okDepto = depto === 'TODOS' || s.departamento === depto;
+        const pIni = parsearFechaDmY(s.fechaInicio);
+        const pFin = parsearFechaDmY(s.fechaFin);
+        const okMes = !mes || pIni.ym === mes || pFin.ym === mes;
+        const okFecha = !fechaExacta || (pIni.iso && pFin.iso && fechaExacta >= pIni.iso && fechaExacta <= pFin.iso);
         const okQ = !q || s.nombreCompleto.toUpperCase().includes(q) || s.dni.includes(q) || s.idSolicitud.toUpperCase().includes(q);
-        return okEst && okDepto && okQ;
+        return okEst && okDepto && okMes && okFecha && okQ;
       });
+      State.consolidadoFiltrado = lista;
       document.getElementById('kpiTotal').textContent = lista.length;
       document.getElementById('kpiPend').textContent = lista.filter(x => x.estado === 'Pendiente').length;
       document.getElementById('kpiAprob').textContent = lista.filter(x => x.estado === 'Aprobado').length;
@@ -1706,7 +1782,18 @@
         tbody.innerHTML = '<tr><td colspan="9">Sin registros para mostrar.</td></tr>';
         return;
       }
-      tbody.innerHTML = lista.map(s => `
+      const puedeDefinirGoce = State.usuario && (State.usuario.rol === 'RRHH' || State.usuario.rol === 'ADMIN');
+      tbody.innerHTML = lista.map(s => {
+        let estadoHtml = badgeEstado(s.estado, s.tipoGoce);
+        if (puedeDefinirGoce && s.estado === 'Aprobado') {
+          estadoHtml = `${badgeEstado(s.estado, '')}<br>
+            <select class="select-goce" style="margin-top:4px;padding:3px 6px;font-size:12px;border-radius:6px;border:1px solid #cbd5e1;" onchange="RrhhUI.cambiarTipoGoce('${esc(s.idSolicitud)}', this.value)">
+              <option value="" ${!s.tipoGoce ? 'selected' : ''}>Sin definir</option>
+              <option value="Con goce" ${s.tipoGoce === 'Con goce' ? 'selected' : ''}>Con goce</option>
+              <option value="Sin goce" ${s.tipoGoce === 'Sin goce' ? 'selected' : ''}>Sin goce</option>
+            </select>`;
+        }
+        return `
         <tr>
           <td data-label="Codigo"><strong>${esc(s.idSolicitud)}</strong></td>
           <td data-label="Registro">${esc(s.fechaRegistro)}</td>
@@ -1715,30 +1802,112 @@
           <td data-label="Motivo"><strong>${esc(s.motivo)}</strong><br><span class="help-text">${esc(s.detalleMotivo)}</span></td>
           <td data-label="Periodo">${esc(s.fechaInicio)} ${esc(s.horaInicio)}<br>a ${esc(s.fechaFin)} ${esc(s.horaFin)}</td>
           <td data-label="Constancia">${s.urlConstancia ? `<a href="${esc(s.urlConstancia)}" target="_blank">Ver</a>` : '-'}</td>
-          <td data-label="Estado">${badgeEstado(s.estado, s.tipoGoce)}</td>
+          <td data-label="Estado">${estadoHtml}</td>
           <td data-label="Resolucion">${esc(s.resueltoPor || '-')}<br><span class="help-text">${esc(s.fechaResolucion)}</span></td>
-        </tr>
-      `).join('');
+        </tr>`;
+      }).join('');
     },
-    exportarCsvConsolidado() {
-      if (!State.consolidado.length) {
-        Toast.show('No hay datos para exportar', 'info');
+    async cambiarTipoGoce(idSolicitud, tipoGoce) {
+      setLoader(true, 'Actualizando tipo de goce...');
+      try {
+        const actualizada = await Api.call('apiActualizarTipoGoce', State.token, idSolicitud, tipoGoce);
+        const idxC = State.consolidado.findIndex(x => x.idSolicitud === idSolicitud);
+        if (idxC !== -1 && actualizada) {
+          State.consolidado[idxC] = Object.assign({}, State.consolidado[idxC], actualizada);
+        }
+        const idxJ = State.solicitudesJefe.findIndex(x => x.idSolicitud === idSolicitud);
+        if (idxJ !== -1 && actualizada) {
+          State.solicitudesJefe[idxJ] = Object.assign({}, State.solicitudesJefe[idxJ], actualizada);
+        }
+        this.filtrarConsolidadoLocal();
+        Toast.show('Tipo de goce actualizado: ' + (tipoGoce || 'Sin definir'), 'ok');
+      } catch (err) {
+        Toast.show(err.message, 'err');
+        this.filtrarConsolidadoLocal();
+      } finally {
+        setLoader(false);
+      }
+    },
+    exportarExcelConsolidado() {
+      const datos = State.consolidadoFiltrado || [];
+      if (!datos.length) {
+        Toast.show('No hay datos para exportar con los filtros actuales', 'info');
         return;
       }
-      const headers = ['ID','Registro','DNI','Trabajador','Departamento','Jefatura','Motivo','Detalle','Inicio','Fin','Estado','Tipo_Goce','ResueltoPor'];
-      const filas = State.consolidado.map(s => [
-        s.idSolicitud, s.fechaRegistro, s.dni, s.nombreCompleto, s.departamento, s.jefatura,
-        s.motivo, s.detalleMotivo, s.fechaInicio + ' ' + s.horaInicio, s.fechaFin + ' ' + s.horaFin,
-        s.estado, s.tipoGoce, s.resueltoPor
-      ].map(v => '"' + String(v || '').replace(/"/g, '""') + '"').join(','));
-      const csv = '\uFEFF' + headers.join(',') + '\n' + filas.join('\n');
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'Consolidado_Permisos.csv';
-      a.click();
-      URL.revokeObjectURL(url);
+      let sumTotal = 0;
+      let sumConGoce = 0;
+      let sumSinGoce = 0;
+      const filasObj = datos.map(s => {
+        const horas = calcularHorasPermiso(s.fechaInicio, s.horaInicio, s.fechaFin, s.horaFin);
+        const hConGoce = (s.estado === 'Aprobado' && s.tipoGoce === 'Con goce') ? horas : 0;
+        const hSinGoce = (s.estado === 'Aprobado' && s.tipoGoce === 'Sin goce') ? horas : 0;
+        sumTotal += horas;
+        sumConGoce += hConGoce;
+        sumSinGoce += hSinGoce;
+        return {
+          'Codigo': s.idSolicitud,
+          'Fecha Registro': s.fechaRegistro,
+          'DNI': s.dni,
+          'Trabajador': s.nombreCompleto,
+          'Departamento': s.departamento,
+          'Jefatura': s.jefatura,
+          'Motivo': s.motivo,
+          'Detalle': s.detalleMotivo,
+          'Inicio': s.fechaInicio + ' ' + s.horaInicio,
+          'Fin': s.fechaFin + ' ' + s.horaFin,
+          'Horas Permiso': horas,
+          'Estado': s.estado,
+          'Tipo de Goce': s.tipoGoce || (s.estado === 'Aprobado' ? 'Sin definir' : '-'),
+          'Horas Con Goce': hConGoce,
+          'Horas Sin Goce': hSinGoce,
+          'Resuelto Por': s.resueltoPor || '-',
+          'Fecha Resolucion': s.fechaResolucion || '-',
+          'Observacion': s.observacionJefe || ''
+        };
+      });
+      filasObj.push({
+        'Codigo': 'TOTALES',
+        'Fecha Registro': '',
+        'DNI': '',
+        'Trabajador': `Registros: ${datos.length}`,
+        'Departamento': '',
+        'Jefatura': '',
+        'Motivo': '',
+        'Detalle': '',
+        'Inicio': '',
+        'Fin': '',
+        'Horas Permiso': Math.round(sumTotal * 100) / 100,
+        'Estado': '',
+        'Tipo de Goce': '',
+        'Horas Con Goce': Math.round(sumConGoce * 100) / 100,
+        'Horas Sin Goce': Math.round(sumSinGoce * 100) / 100,
+        'Resuelto Por': '',
+        'Fecha Resolucion': '',
+        'Observacion': ''
+      });
+
+      if (window.XLSX) {
+        const ws = XLSX.utils.json_to_sheet(filasObj);
+        ws['!cols'] = [
+          { wch: 18 }, { wch: 19 }, { wch: 11 }, { wch: 32 }, { wch: 22 }, { wch: 16 },
+          { wch: 22 }, { wch: 30 }, { wch: 17 }, { wch: 17 }, { wch: 14 }, { wch: 13 },
+          { wch: 14 }, { wch: 15 }, { wch: 15 }, { wch: 28 }, { wch: 19 }, { wch: 26 }
+        ];
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Consolidado');
+        XLSX.writeFile(wb, 'Consolidado_Permisos_TECNISAN.xlsx');
+      } else {
+        const headers = Object.keys(filasObj[0]);
+        const tablaHtml = '<table><tr>' + headers.map(h => `<th>${esc(h)}</th>`).join('') + '</tr>' +
+          filasObj.map(r => '<tr>' + headers.map(h => `<td>${esc(r[h])}</td>`).join('') + '</tr>').join('') + '</table>';
+        const blob = new Blob(['\uFEFF' + tablaHtml], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'Consolidado_Permisos_TECNISAN.xls';
+        a.click();
+        URL.revokeObjectURL(url);
+      }
     },
 
     /* ---- Trabajadores ---- */
